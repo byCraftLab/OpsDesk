@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -769,7 +768,7 @@ const quote=()=>{const d=SB.d,t=calc();return['Quotation','Client: '+d.client.tr
 
 A.sale=()=>open();A.svSale=id=>open('',id);
 A.win=id=>{const c=S.crm.find(x=>x.id===id);c.stage='Won';save();render();open(c.client,c.skuCode)};
-A.sbAdd=k=>{const d=SB.d,c=k==='s'?(svs()[0]||{}).code:(S.skus[0]||{}).code;if(!c)return;d.lines.push(newLine(c));lines()};
+A.sbAdd=k=>{const d=SB.d,c=k==='s'?(svs()[0]||{}).code:(S.skus[0]||{}).code;if(!c)return;d.lines.unshift(newLine(c));lines();$('box').scrollTop=0};
 A.sbDel=i=>{SB.d.lines.splice(+i,1);lines()};
 A.sbNext=()=>{if(!valid())return;SB.step=2;step2()};
 A.sbBack=()=>{SB.step=1;step1()};
