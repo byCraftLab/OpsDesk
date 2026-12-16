@@ -205,7 +205,7 @@ main{padding:14px 12px 120px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))
 <div class="card" style="padding:0"><div class="th"><div><h2>Recent price changes</h2><div class="sub" style="margin:0">Latest 12 revisions</div></div></div><div class="tw"><table><thead><tr><th>Date</th><th>SKU</th><th class="r">Cost</th><th class="r">Price</th><th class="r">Margin</th><th>Remark</th></tr></thead><tbody id="hb"></tbody></table></div></div></section>
 
 <section class="view" id="v-service"><div class="card"><div class="tools"><input id="vq" style="max-width:360px" placeholder="Search service item…"><button class="btn p" data-act="svNew">+ Add Service</button></div><div class="pills" style="margin-top:12px" id="vf"></div></div><div class="card" style="padding:0"><div class="th"><div><h2>All services</h2><div class="sub" style="margin:0">Per piece, MYR — service pricing (no product cost)</div></div><span class="pill gd" id="vc"></span></div><div class="tw"><table><thead><tr><th>Item</th><th class="r" title="24h turnaround">Exclusive</th><th class="r" title="24h turnaround">Regular</th><th class="r" title="Within 24h">Express</th><th class="r" title="72h or more">Treatment</th><th class="r">Dry clean</th><th class="r" title="Express dry clean">Dry express</th><th></th></tr></thead><tbody id="vb"></tbody></table></div></div></section>
-<section class="view" id="v-todo"><div class="strip" id="tk"></div><div class="card"><div class="tools"><h2>Schedule</h2><button class="btn p" data-act="tdNew">+ New Task</button></div><div class="days2" id="ds"></div></div><div class="card"><div class="tools"><h2>Tasks</h2><div class="pills" id="tf"></div></div><div class="qa"><input id="qa" placeholder="Quick add a task — press Enter" autocomplete="off"></div><div id="tl"></div></div></section>
+<section class="view" id="v-todo"><div class="card td"><div class="td-head"><div class="strip tdk" id="tk"></div><button class="btn p" data-act="tdNew">+ New Task</button></div><div class="days2" id="ds"></div><div class="td-bar"><div class="qa"><input id="qa" placeholder="Quick add a task — press Enter" autocomplete="off"></div><div class="pills" id="tf"></div></div><div id="tl"></div></div></section>
 <section class="view" id="v-sales"><div class="strip" id="ss"></div>
 <div class="card"><div class="tools"><input id="lq" style="max-width:360px" placeholder="Filter client, SKU, remark…"><div class="pills" id="lf"></div></div></div>
 <div class="card" style="padding:0"><div class="th"><div><h2>All sales</h2><div class="sub" style="margin:0">Extra costing #1 + #2 deducted for nett profit</div></div><span class="pill gd" id="lc"></span></div><div class="tw"><table><thead><tr><th>Date</th><th>Client</th><th class="r">Qty</th><th class="r">Unit price</th><th class="r">Sales</th><th class="r">Nett profit</th><th class="r">Margin</th><th></th></tr></thead><tbody id="lb"></tbody></table></div></div></section>
@@ -217,7 +217,7 @@ main{padding:14px 12px 120px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))
 <div id="mo"><div class="box" id="box"></div></div><div id="toast"></div>
 
 <script>
-const $=id=>document.getElementById(id),KEY='opsdesk_v2',APP_NAME='OpsDesk',APP_VER='3.0';
+const $=id=>document.getElementById(id),KEY='opsdesk_v2',APP_NAME='OpsDesk',APP_VER='4.0';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dt=n=>{const d=new Date();d.setDate(d.getDate()+n);return`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
@@ -401,8 +401,8 @@ const all=todoItems(),open=all.filter(x=>!x.done),od=open.filter(x=>x.date&&x.da
 $('tk').innerHTML=[['Open',open.length,''],['Due today',tdy.length,tdy.length?'gd':''],['Overdue',od.length,od.length?'bad':'ok'],['No date',nd.length,'']].map(a=>`<div><small>${a[0]}</small><b class="${a[2]}">${a[1]}</b></div>`).join('');
 pills('tf',[['OPEN','Open'],['HIGH','High priority'],['DONE','Done'],['ALL','All'],...(td?[['DAY','\u2715 '+(td==='none'?'No date':dn(td))]]:[])],tf,'tf');
 if(!keep||!$('ds').children.length){const dots=a=>a.slice(0,3).map(x=>`<i style="background:${PC[x.pr]}"></i>`).join(''),
-tile=(id,top,mid,its,today)=>`<div class="fl ${id===td?'on':''} ${today?'t':''}" data-act="tdDay" data-id="${id}"><div class="fi"><div class="ff"><small>${top}</small><b>${mid}</b><div class="dots">${dots(its)}</div></div><div class="fb"><b>${its.length}</b><small>${its.length?(its.length===1?'task':'tasks'):'free'}</small></div></div></div>`;
-let ds=tile('none','No date','\u221e',nd,0);
+tile=(id,top,mid,its,today)=>`<button type="button" class="dc ${id===td?'on':''} ${today?'t':''}" data-act="tdDay" data-id="${id}"><small>${top}</small><b>${mid}</b><span class="dots">${dots(its)}</span>${its.length?`<em>${its.length}</em>`:''}</button>`;
+let ds=tile('none','None','\u221e',nd,0);
 for(let i=0;i<14;i++){const d=dt(i),its=open.filter(x=>x.date===d||(i===0&&x.date&&x.date<TODAY));ds+=tile(d,new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short'}),+d.slice(8),its,i===0)}
 $('ds').innerHTML=ds}
 let f=all.filter(x=>tf==='ALL'||(tf==='OPEN'&&!x.done)||(tf==='DONE'&&x.done)||(tf==='HIGH'&&!x.done&&x.pr==='High'));
@@ -412,7 +412,7 @@ f.sort((a,b)=>key(a).localeCompare(key(b))||(a.date||'').localeCompare(b.date||'
 const G={};f.forEach(x=>(G[key(x)]=G[key(x)]||[]).push(x));
 const head=k=>k==='0000-overdue'?'Overdue':k==='9999-open'?'No date':k===TODAY?'Today \u00b7 '+dn(k):k===dt(1)?'Tomorrow \u00b7 '+dn(k):dn(k);
 $('tl').innerHTML=f.length?Object.entries(G).map(([k,a])=>`<div class="gh ${k==='0000-overdue'?'od':''}"><b>${head(k)}</b><span>${a.length}</span></div>`+a.map(x=>{const ov=!x.done&&x.date&&x.date<TODAY,meta=[x.time?`<span class="mono">${x.time}</span>`:'',x.note?`<span>${esc(x.note)}</span>`:'',ov?`<span class="bad">Due ${dn(x.date)}</span>`:''].filter(Boolean).join('');
-return`<div class="ti2 ${x.done?'dn':''}" style="--pc:${PC[x.pr]}">${x.src==='crm'?'<span class="ck crm" title="CRM follow-up">\u260e</span>':`<button class="ck" data-act="tdDone" data-id="${esc(x.id)}" aria-label="Done">\u2713</button>`}<div class="tb2"><div class="tt"><b>${esc(x.title)}</b></div>${meta?`<div class="mt">${meta}</div>`:''}</div><span class="pl" title="${x.pr} priority"><i></i>${x.pr}</span><div class="ac">${x.src==='crm'?`<button class="btn sm" data-act="tdEdit" data-id="${esc(x.id)}">Open</button>`:`<button class="btn sm ic" data-act="tdEdit" data-id="${esc(x.id)}" title="Edit" aria-label="Edit">\u270e</button><button class="btn sm ic" data-act="tdDel" data-id="${esc(x.id)}" title="Delete" aria-label="Delete">\u2715</button>`}</div></div>`}).join('')).join(''):'<p class="mu empty">Nothing here \u2014 type a task above to start.</p>'}
+return`<div class="ti2 ${x.done?'dn':''}" style="--pc:${PC[x.pr]}">${x.src==='crm'?'<span class="ck crm" title="CRM follow-up">\u260e</span>':`<button class="ck" data-act="tdDone" data-id="${esc(x.id)}" aria-label="Done">\u2713</button>`}<div class="tb2"><div class="tt"><b>${esc(x.title)}</b></div>${meta?`<div class="mt">${meta}</div>`:''}</div><span class="pl" title="${x.pr} priority"><i></i>${x.pr}</span><div class="ac">${x.src==='crm'?`<button class="btn sm" data-act="tdEdit" data-id="${esc(x.id)}">Open</button>`:`<button class="btn sm ic" data-act="tdEdit" data-id="${esc(x.id)}" title="Edit" aria-label="Edit">\u270e</button><button class="btn sm ic" data-act="tdDel" data-id="${esc(x.id)}" title="Delete" aria-label="Delete">\u2715</button>`}</div></div>`}).join('')).join(''):'<p class="mu empty">All clear \u2014 nothing here. Type a task above to add one.</p>'}
 function tdForm(id){const x=(S.todos||[]).find(t=>t.id===id)||{title:'',note:'',pr:'Medium',date:td==='none'?'':(td||TODAY),time:''};
 const sy=g=>{const no=g('due').value==='0';['date','time'].forEach(k=>{g(k).disabled=no;g(k).parentElement.style.opacity=no?.4:1})};
 form({title:id?'Edit task':'New task',ok:'Save',fields:[{k:'title',l:'Task',v:x.title,w:1},{k:'pr',h:1,l:'Priority',v:x.pr,o:[['High','High'],['Medium','Medium'],['Low','Low']]},{k:'due',h:1,l:'Due date',v:x.date?'1':'0',o:[['1','Pick a date'],['0','No date (open)']]},{k:'date',h:1,l:'Date',t:'date',v:x.date||TODAY},{k:'time',h:1,l:'Time (optional)',t:'time',v:x.time||''},{k:'note',l:'Note',t:'area',v:x.note||'',w:1}],change:(k,g)=>{if(k==='due')sy(g)},
@@ -436,7 +436,7 @@ function stForm(code,kind){const L={in:'Stock in',out:'Stock out',set:'Set count
 const TIERS=[['reg','Regular 24h / Normal wash'],['ex','Exclusive 24h'],['exp','Express \u226424h'],['tr','Treatment \u226572h'],['dry','Dry clean'],['dryExp','Express dry clean']];
 const tierPrice=(x,t)=>{const r=v=>Math.round(v*100)/100;if(t==='exp')return x.exp>0?x.exp:x.expPct>0?r(x.reg*(1+x.expPct/100)):0;if(t==='tr')return x.tr>0?x.tr:x.trPct>0?r(x.reg*(1+x.trPct/100)):0;return x[t]||0};
 function svAsSku(c){const x=(S.services||[]).find(s=>s.code===c);return x?{code:c,name:x.name,variant:'Service',category:'Service',cost:0,price:x.reg}:null}
-const A={tab:show,close,ptm:ptModal,stk:stockModal,stIn:id=>stForm(id,'in'),stOut:id=>stForm(id,'out'),stSet:id=>stForm(id,'set'),ptAdd:()=>{const v=$('np').value.trim();if(!v)return;if(PT().some(x=>x.toLowerCase()===v.toLowerCase())){toast('Price type exists');return}S.ptypes.push(v);save();ptModal();render();toast('Price type added')},ptDel:id=>{const n=S.skus.filter(s=>(s.pp||{})[id]>0).length;form({title:'Delete price type',msg:`Removes "${id}" prices from ${n} SKU(s). Recorded sales keep their prices.`,ok:'Delete',danger:1,hold:1,save:()=>{S.ptypes=S.ptypes.filter(x=>x!==id);S.skus.forEach(s=>{if(s.pp)delete s.pp[id]});S.history.forEach(h=>{if(h.pp)delete h.pp[id]});save();render();setTimeout(ptModal,0)}})},col:()=>{const a=$('app');a.classList.toggle('col');try{localStorage.setItem('opsdesk_col',a.classList.contains('col')?'1':'0')}catch(e){}ind3()},settings:dataModal,skHist,svHist,tdNew:()=>tdForm(),tdEdit:id=>id.startsWith('crm:')?crmForm(id.slice(4)):tdForm(id),tdDone:id=>{const t=S.todos.find(x=>x.id===id);t.done=!t.done;save();todoR()},tdDel:id=>form({title:'Delete task',msg:'Remove this task?',ok:'Delete',danger:1,hold:1,save:()=>{S.todos=S.todos.filter(t=>t.id!==id);save();render();toast('Task removed')}}),tdDay:id=>{td=td===id?null:id;document.querySelectorAll('#ds .fl').forEach(e=>e.classList.toggle('on',e.dataset.id===td));todoR(1)},tf:id=>{if(id==='DAY')td=null;else tf=id;todoR()},svSale:id=>saleForm('',id),vf:id=>{vf=id;serviceR()},svNew:()=>svForm(),svEdit:id=>svForm(id),svDel:id=>form({title:'Delete service',msg:`Removes ${id} and its price history. Recorded sales stay in the ledger.`,ok:'Delete',danger:1,hold:1,save:()=>{S.services=S.services.filter(s=>s.code!==id);S.svHistory=(S.svHistory||[]).filter(x=>x.code!==id);save();render();toast('Service deleted')}}),data:dataModal,cats:catModal,fh:id=>{fc.h=+id;forecastR()},catAdd:()=>{const v=$('nc').value.trim();if(!v)return;if(cats().some(x=>x.toLowerCase()===v.toLowerCase())){toast('Category exists');return}S.cats.push(v);save();catModal();render();toast('Category added')},catDel:id=>form({title:'Delete category',msg:`Remove "${id}"?`,ok:'Delete',danger:1,hold:1,save:()=>{S.cats=S.cats.filter(x=>x!==id);save();render();setTimeout(catModal,0)}}),xj:()=>dl2(`opsdesk-backup-${TODAY}.json`,jsonOut(),'application/json'),cj:()=>cp(jsonOut(),'JSON copied'),ij:()=>impJ($('dj').value),xs:k=>cp(tsv(sheets()[k]),k+' copied — paste into Google Sheets'),xc:()=>Object.entries(sheets()).forEach(([k,r],i)=>setTimeout(()=>dl2(`opsdesk-${k}.csv`,csv(r),'text/csv'),i*400)),
+const A={tab:show,close,ptm:ptModal,stk:stockModal,stIn:id=>stForm(id,'in'),stOut:id=>stForm(id,'out'),stSet:id=>stForm(id,'set'),ptAdd:()=>{const v=$('np').value.trim();if(!v)return;if(PT().some(x=>x.toLowerCase()===v.toLowerCase())){toast('Price type exists');return}S.ptypes.push(v);save();ptModal();render();toast('Price type added')},ptDel:id=>{const n=S.skus.filter(s=>(s.pp||{})[id]>0).length;form({title:'Delete price type',msg:`Removes "${id}" prices from ${n} SKU(s). Recorded sales keep their prices.`,ok:'Delete',danger:1,hold:1,save:()=>{S.ptypes=S.ptypes.filter(x=>x!==id);S.skus.forEach(s=>{if(s.pp)delete s.pp[id]});S.history.forEach(h=>{if(h.pp)delete h.pp[id]});save();render();setTimeout(ptModal,0)}})},col:()=>{const a=$('app');a.classList.toggle('col');try{localStorage.setItem('opsdesk_col',a.classList.contains('col')?'1':'0')}catch(e){}ind3()},settings:dataModal,skHist,svHist,tdNew:()=>tdForm(),tdEdit:id=>id.startsWith('crm:')?crmForm(id.slice(4)):tdForm(id),tdDone:id=>{const t=S.todos.find(x=>x.id===id);t.done=!t.done;save();todoR()},tdDel:id=>form({title:'Delete task',msg:'Remove this task?',ok:'Delete',danger:1,hold:1,save:()=>{S.todos=S.todos.filter(t=>t.id!==id);save();render();toast('Task removed')}}),tdDay:id=>{td=td===id?null:id;document.querySelectorAll('#ds .dc').forEach(e=>e.classList.toggle('on',e.dataset.id===td));todoR(1)},tf:id=>{if(id==='DAY')td=null;else tf=id;todoR()},svSale:id=>saleForm('',id),vf:id=>{vf=id;serviceR()},svNew:()=>svForm(),svEdit:id=>svForm(id),svDel:id=>form({title:'Delete service',msg:`Removes ${id} and its price history. Recorded sales stay in the ledger.`,ok:'Delete',danger:1,hold:1,save:()=>{S.services=S.services.filter(s=>s.code!==id);S.svHistory=(S.svHistory||[]).filter(x=>x.code!==id);save();render();toast('Service deleted')}}),data:dataModal,cats:catModal,fh:id=>{fc.h=+id;forecastR()},catAdd:()=>{const v=$('nc').value.trim();if(!v)return;if(cats().some(x=>x.toLowerCase()===v.toLowerCase())){toast('Category exists');return}S.cats.push(v);save();catModal();render();toast('Category added')},catDel:id=>form({title:'Delete category',msg:`Remove "${id}"?`,ok:'Delete',danger:1,hold:1,save:()=>{S.cats=S.cats.filter(x=>x!==id);save();render();setTimeout(catModal,0)}}),xj:()=>dl2(`opsdesk-backup-${TODAY}.json`,jsonOut(),'application/json'),cj:()=>cp(jsonOut(),'JSON copied'),ij:()=>impJ($('dj').value),xs:k=>cp(tsv(sheets()[k]),k+' copied — paste into Google Sheets'),xc:()=>Object.entries(sheets()).forEach(([k,r],i)=>setTimeout(()=>dl2(`opsdesk-${k}.csv`,csv(r),'text/csv'),i*400)),
 cf:id=>{cf=id;crmR()},sf:id=>{sf=id;skuR()},lf:id=>{lf=id;salesR()},
 crm:id=>crmForm(id),sale:()=>saleForm(),skuNew:()=>skuForm(),sku:id=>skuForm(id),
 sim:()=>{const p=$('sim');p.style.display=p.style.display==='none'?'':'none';sim()},
@@ -855,6 +855,52 @@ main,#mo .box,.tw{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--g
 .kpis .kpi{animation:v6in .55s cubic-bezier(.2,.8,.2,1) both}
 .kpis .kpi:nth-child(2){animation-delay:.07s}.kpis .kpi:nth-child(3){animation-delay:.14s}.kpis .kpi:nth-child(4){animation-delay:.21s}
 @media(prefers-reduced-motion:reduce){.view.in>*,.kpis .kpi,.hud i,.prog i::after{animation:none!important}}
+
+/* ===== v4.0 to-do: one calm card, compact day strip, flat task rows ===== */
+.td{padding:20px}
+.td-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tdk{display:flex!important;flex-wrap:wrap;gap:8px;grid-template-columns:none}
+.tdk>div{display:flex;align-items:baseline;gap:8px;padding:7px 14px;border-radius:99px;background:var(--cd);border:1px solid var(--ln)}
+.tdk small{font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.tdk b{display:inline;font:700 14px 'JetBrains Mono',monospace}
+.tdk b.gd{color:var(--gd)}.tdk b.bad{color:var(--bad)}
+.days2{grid-auto-columns:minmax(58px,1fr);gap:8px;padding:6px 6px 12px;margin:12px -6px 0}
+.dc{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:11px 0 10px;border-radius:16px;border:1px solid var(--ln);background:var(--cd);color:var(--tx);cursor:pointer;font-family:inherit;transition:transform .2s,border-color .2s,box-shadow .25s,background .25s}
+.dc small{font:600 9.5px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.dc b{font:700 20px 'JetBrains Mono',monospace;line-height:1.15}
+.dc .dots{height:6px;margin-top:3px}
+.dc em{position:absolute;top:6px;right:8px;font:700 9.5px 'JetBrains Mono',monospace;font-style:normal;color:var(--gd)}
+.dc:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--gd) 45%,transparent)}
+.dc.t{border-color:color-mix(in srgb,var(--gd) 40%,transparent)}.dc.t b{color:var(--gd)}
+.dc.on{background:linear-gradient(160deg,color-mix(in srgb,var(--gd) 26%,transparent),color-mix(in srgb,var(--bl) 12%,transparent));border-color:var(--gd);box-shadow:inset 0 0 14px color-mix(in srgb,var(--gd) 20%,transparent),0 0 0 3px color-mix(in srgb,var(--gd) 14%,transparent)}
+.dc.on b{color:var(--gd)}
+.td-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:6px}
+.td-bar .qa{flex:1 1 280px;margin:0}
+.td-bar .qa input{height:48px;padding-left:46px;border-radius:14px;background:var(--cd) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%2300F0FF' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M9 3v12M3 9h12'/%3E%3C/svg%3E") 16px 50%/18px no-repeat}
+.td-bar .pills{margin:0!important;gap:2px;padding:4px;border-radius:14px;background:var(--cd);border:1px solid var(--ln)}
+.td-bar .pills button{min-height:36px;padding:0 14px;border:0;border-radius:10px;background:transparent;font-size:13px}
+.td-bar .pills button.on{background:color-mix(in srgb,var(--gd) 15%,var(--pn));color:var(--gd);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gd) 45%,transparent)}
+.gh{margin:22px 0 4px;gap:10px;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.gh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--ln),transparent)}
+.gh span{order:1;background:none;border:0;padding:0;color:var(--gd)}
+.gh.od b{color:var(--bad)}.gh.od span{color:var(--bad)}
+.ti2{position:relative;gap:14px;padding:12px 14px 12px 20px;margin:0;border-radius:14px;background:transparent;border:1px solid transparent;border-bottom:1px solid color-mix(in srgb,var(--ln) 65%,transparent);transition:background .2s,opacity .3s}
+.ti2::before{content:"";position:absolute;left:6px;top:50%;width:3px;height:22px;margin-top:-11px;border-radius:3px;background:var(--pc);box-shadow:0 0 10px var(--pc)}
+.ti2:hover{background:color-mix(in srgb,var(--gd) 5%,transparent);border-color:transparent;border-bottom-color:color-mix(in srgb,var(--ln) 65%,transparent)}
+.ti2 .ck{width:22px;height:22px;flex-basis:22px;border-width:1.5px;font-size:12px}
+.ti2 .ck:not(.crm):hover{background:color-mix(in srgb,var(--pc) 20%,transparent)}
+.ti2 .tt b{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.ti2 .mt{font-size:12px;margin-top:2px}
+.ti2 .mt .bad{font-family:'JetBrains Mono',monospace;font-size:11px}
+.ti2 .pl{border:0!important;background:none!important;padding:0!important;color:var(--pc);font:600 10.5px 'JetBrains Mono',monospace;letter-spacing:.1em;text-transform:uppercase}
+.ti2 .ac{opacity:0;transition:opacity .2s}
+.ti2:hover .ac,.ti2:focus-within .ac{opacity:1}
+@media(hover:none){.ti2 .ac{opacity:1}}
+.ti2 .ac .btn{min-height:32px;height:32px;min-width:32px;padding:0 10px;border-color:transparent;background:transparent;font-size:13px}
+.ti2 .ac .btn:hover{background:var(--cd);border-color:var(--ln)}
+.ti2.dn{opacity:.45}
+p.empty{padding:48px 0 36px;text-align:center;font-size:14px}
+@media(max-width:560px){.td{padding:14px}.ti2{grid-template-columns:auto minmax(0,1fr) auto}.ti2 .ac{grid-column:2/-1;opacity:1}.td-bar .pills{width:100%;overflow-x:auto;flex-wrap:nowrap}}
 </style>
 <script>
 (()=>{
