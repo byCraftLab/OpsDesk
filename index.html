@@ -416,7 +416,7 @@ f.sort((a,b)=>key(a).localeCompare(key(b))||(a.date||'').localeCompare(b.date||'
 const G={};f.forEach(x=>(G[key(x)]=G[key(x)]||[]).push(x));
 const head=k=>k==='0000-overdue'?'Overdue':k==='9999-open'?'No date':k===TODAY?'Today \u00b7 '+dn(k):k===dt(1)?'Tomorrow \u00b7 '+dn(k):dn(k);
 $('tl').innerHTML=f.length?Object.entries(G).map(([k,a])=>`<div class="gh ${k==='0000-overdue'?'od':''}"><b>${head(k)}</b><span>${a.length}</span></div>`+a.map(x=>{const ov=!x.done&&x.date&&x.date<TODAY,meta=[x.time?`<span class="mono">${x.time}</span>`:'',x.note?`<span>${esc(x.note)}</span>`:'',ov?`<span class="bad">Due ${dn(x.date)}</span>`:''].filter(Boolean).join('');
-return`<div class="ti2 ${x.done?'dn':''}" style="--pc:${PC[x.pr]}">${x.src==='crm'?'<span class="ck crm" title="CRM follow-up">\u260e</span>':`<button class="ck" data-act="tdDone" data-id="${esc(x.id)}" aria-label="Done">\u2713</button>`}<div class="tb2"><div class="tt"><b>${esc(x.title)}</b></div>${meta?`<div class="mt">${meta}</div>`:''}</div><span class="pl" title="${x.pr} priority"><i></i>${x.pr}</span><div class="ac">${x.src==='crm'?`<button class="btn sm" data-act="tdEdit" data-id="${esc(x.id)}">Open</button>`:`<button class="btn sm ic" data-act="tdEdit" data-id="${esc(x.id)}" title="Edit" aria-label="Edit">\u270e</button><button class="btn sm ic" data-act="tdDel" data-id="${esc(x.id)}" title="Delete" aria-label="Delete">\u2715</button>`}</div></div>`}).join('')).join(''):'<p class="mu empty">All clear \u2014 nothing here. Type a task above to add one.</p>'}
+return`<div class="ti2 ${x.done?'dn':''}" style="--pc:${PC[x.pr]}">${x.src==='crm'?`<button class="ck crm" data-act="crmDone" data-id="${esc(x.id.slice(4))}" title="Follow-up done" aria-label="Follow-up done">\u2713</button>`:`<button class="ck" data-act="tdDone" data-id="${esc(x.id)}" aria-label="Done">\u2713</button>`}<div class="tb2"><div class="tt"><b>${esc(x.title)}</b></div>${meta?`<div class="mt">${meta}</div>`:''}</div><span class="pl" title="${x.pr} priority"><i></i>${x.pr}</span><div class="ac">${x.src==='crm'?`<button class="btn sm" data-act="tdEdit" data-id="${esc(x.id)}">Open</button>`:`<button class="btn sm ic" data-act="tdEdit" data-id="${esc(x.id)}" title="Edit" aria-label="Edit">\u270e</button><button class="btn sm ic" data-act="tdDel" data-id="${esc(x.id)}" title="Delete" aria-label="Delete">\u2715</button>`}</div></div>`}).join('')).join(''):'<p class="mu empty">All clear \u2014 nothing here. Type a task above to add one.</p>'}
 function tdForm(id){const x=(S.todos||[]).find(t=>t.id===id)||{title:'',note:'',pr:'Medium',date:td==='none'?'':(td||TODAY),time:''};
 const sy=g=>{const no=g('due').value==='0';['date','time'].forEach(k=>{g(k).disabled=no;g(k).parentElement.style.opacity=no?.4:1})};
 form({title:id?'Edit task':'New task',ok:'Save',fields:[{k:'title',l:'Task',v:x.title,w:1},{k:'pr',h:1,l:'Priority',v:x.pr,o:[['High','High'],['Medium','Medium'],['Low','Low']]},{k:'due',h:1,l:'Due date',v:x.date?'1':'0',o:[['1','Pick a date'],['0','No date (open)']]},{k:'date',h:1,l:'Date',t:'date',v:x.date||TODAY},{k:'time',h:1,l:'Time (optional)',t:'time',v:x.time||''},{k:'note',l:'Note',t:'area',v:x.note||'',w:1}],change:(k,g)=>{if(k==='due')sy(g)},
@@ -977,5 +977,24 @@ box.addEventListener('input',onIn);box.addEventListener('change',onIn);
 (()=>{const h=document.querySelector('header');if(!h||h.querySelector('.hud'))return;const el=document.createElement('div');el.className='hud';el.innerHTML='<i></i><span></span>';h.insertBefore(el,h.lastElementChild);const sp=el.querySelector('span'),D=['SUN','MON','TUE','WED','THU','FRI','SAT'],M=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],p=n=>String(n).padStart(2,'0');const tick=()=>{const t=new Date();sp.textContent=D[t.getDay()]+' '+p(t.getDate())+' '+M[t.getMonth()]+' · '+p(t.getHours())+':'+p(t.getMinutes())};tick();setInterval(tick,30000)})();
 </script>
 
+<style>
+/* to-do alignment: fixed columns so every row lines up */
+.ti2{grid-template-columns:22px minmax(0,1fr) 92px 84px;column-gap:14px;align-items:center}
+.ti2 .ck{justify-self:center;flex:none}
+.ti2 .tb2{min-width:0}
+.ti2 .pl{justify-self:start;white-space:nowrap}
+.ti2 .ac{justify-self:end;justify-content:flex-end;width:84px;min-height:32px}
+.ti2 .ck.crm{opacity:1;border-style:solid;cursor:pointer}
+.ti2 .ck.crm:hover{background:color-mix(in srgb,var(--pc) 20%,transparent)}
+@media(max-width:560px){.ti2{grid-template-columns:22px minmax(0,1fr) 78px}.ti2 .ac{grid-column:2/-1;justify-self:start;justify-content:flex-start;width:auto}}
+</style>
+<script>
+A.crmDone=id=>{const c=S.crm.find(x=>x.id===id);if(!c)return;
+form({title:'Follow-up done \u00b7 '+c.client,ok:'Save',msg:'Log this follow-up and set the next one. Pick Won if the deal closed \u2014 it leaves the list.',
+fields:[{k:'stage',l:'Stage now',v:c.stage,w:1,o:['Lead','Quotation Sent','Sample Delivered','Negotiation','Won'].map(x=>[x,x])},{k:'nextDate',l:'Next follow-up',t:'date',v:dt(3),w:1},{k:'note',l:'What happened (optional)',t:'area',v:'',w:1}],
+save:v=>{if(v.stage!=='Won'){if(!v.nextDate){toast('Pick the next follow-up date');return false}c.nextDate=v.nextDate}
+c.stage=v.stage;if(v.note)c.notes=(TODAY+': '+v.note+(c.notes?'\n'+c.notes:'')).slice(0,400);
+save();render();toast(v.stage==='Won'?'Marked Won':'Follow-up logged')}})};
+</script>
 </body>
 </html>
