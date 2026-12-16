@@ -441,5 +441,66 @@ try{if(localStorage.getItem('opsdesk_col')==='1')$('app').classList.add('col')}c
 let dkT=0;const dkArm=(ms=1000)=>{clearTimeout(dkT);if(!matchMedia('(max-width:860px)').matches)return;dkT=setTimeout(()=>{if($('mo').classList.contains('on'))return dkArm(1000);$('tabs').classList.add('min');ind3()},ms)};
 migratePT();show('overview');
 </script>
+<!-- ===== OpsDesk patch: stock-on-hand fixes + log redesign. Paste right before </body> ===== -->
+<style>
+.fm{align-items:end}.fm label{align-content:end}
+.fm input,.fm select{height:44px}.fm textarea{min-height:88px}
+.fm input:disabled,.fm select:disabled{cursor:not-allowed}
+#mo .box:has(.lgw){max-width:760px}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.stats>div{background:var(--cd);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}
+.stats small{display:block;color:var(--mu);font-size:11px;margin-bottom:4px}
+.stats b{display:flex;align-items:center;gap:6px;font:700 18px 'JetBrains Mono',monospace;white-space:nowrap}
+.act3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.act3 .btn{justify-content:center}
+.lgw{max-height:52vh;overflow:auto;border:1px solid var(--ln);border-radius:16px;margin-top:14px;-webkit-overflow-scrolling:touch}
+.lg{width:100%;border-collapse:separate;border-spacing:0}
+.lg th{position:sticky;top:0;z-index:1;background:var(--cd);border-bottom:1px solid var(--ln);padding:10px 12px}
+.lg td{padding:10px 12px;border-top:1px solid var(--ln);vertical-align:middle}
+.lg tbody tr:first-child td{border-top:0}.lg tbody tr:hover td{background:color-mix(in srgb,var(--gd) 5%,transparent)}
+.lg .n{text-align:right;font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}
+.lg td small{display:block;font-size:10px;margin-top:2px}
+.lg .rm{white-space:normal;min-width:150px;max-width:260px;color:var(--mu);font-size:12px}
+@media(max-width:480px){.stats b{font-size:14px}.act3 .btn{padding:0 6px}}
+</style>
+<script>
+(()=>{
+let backFn=null;const _form=form;
+form=function(o){const t=o.title||'',m=/^(Stock in|Stock out|Set count) \u00b7 (.+)$/.exec(t);
+if(m){const code=m[2];o.back=()=>stockModal(code);
+ if(m[1]==='Set count'){const s0=S.skus.find(x=>x.code===code),q=(o.fields||[]).find(f=>f.k==='qty');if(q&&s0)q.v=s0.stock||0;
+  const os=o.save;o.save=v=>{const s=S.skus.find(x=>x.code===code);if(s&&v.qty===(s.stock||0)){toast('Count is unchanged');return false}return os(v)}}}
+const fs=o.fields||[],isSku=['track','stock','reorder'].every(k=>fs.some(f=>f.k===k));
+if(isSku){const edit=/^Edit /.test(t),code=edit?t.slice(5):'',sf_=fs.find(f=>f.k==='stock');sf_.ro=false;sf_.l=edit?'Stock on hand':'Opening stock';
+ const os=o.save;o.save=v=>{const trk=v.track==='1',want=v.stock,prev=edit?S.skus.find(x=>x.code===code):null,wasT=!!(prev&&prev.track),cur=prev?prev.stock||0:0;
+  if(want<0){toast('Stock cannot be negative');return false}
+  if(!edit&&!trk&&want>0){toast('Turn Track inventory on to record opening stock');return false}
+  const r=os(v);if(r===false)return false;
+  if(edit&&trk&&prev){if(!wasT&&cur===0&&want>0)addMove(v.code,'opening',want,'Opening stock');else if(want!==cur)addMove(v.code,'set',want,'Adjusted in SKU edit');save();render()}
+  return r}}
+backFn=o.back||null;_form(o);
+const ca=document.querySelector('#fr .acts [data-act=close]');if(ca&&backFn)ca.dataset.act='back';
+if(isSku){const g=k=>$('f_'+k),sync=()=>{const on=g('track').value==='1';['stock','reorder'].forEach(k=>{g(k).disabled=!on;g(k).parentElement.style.opacity=on?1:.45})};sync();g('track').addEventListener('change',sync)}};
+A.back=()=>{const b=backFn;backFn=null;close();if(b)setTimeout(b,0)};
+
+const hd=(code,sub,kind)=>`<div class="mh"><div><h2 class="serif" style="margin:0;font-size:20px"><span class="gd mono">${esc(code)}</span> \u00b7 ${kind}</h2><div class="mu" style="font-size:12px">${esc(sub)}</div></div><button class="btn sm" data-act="close">\u2715</button></div>`;
+function stockModal2(code){const s=S.skus.find(x=>x.code===code);if(!s)return;const lg=(S.stockLog||[]).filter(m=>m.code===code).reverse().slice(0,50),st=stState(s),sc=st===2?'bad':st===1?'gd':'ok',tc={opening:'ok',in:'ok',void:'ok',out:'bad',sale:'bad',set:'bl'};
+$('box').innerHTML=hd(code,s.name+(s.variant?' \u00b7 '+s.variant:''),'Inventory')+(s.track?`<div class="stats"><div><small>On hand</small><b class="${sc}">${s.stock||0}${st===2?spark('bad','OUT'):st===1?spark('gd','LOW'):''}</b></div><div><small>Reorder level</small><b>${s.reorder||'\u2014'}</b></div><div><small>Stock value</small><b>${fm(Math.max(0,s.stock||0)*s.cost)}</b></div></div><div class="act3"><button class="btn sm p" data-act="stIn" data-id="${esc(code)}">+ Stock in</button><button class="btn sm" data-act="stOut" data-id="${esc(code)}">\u2212 Stock out</button><button class="btn sm" data-act="stSet" data-id="${esc(code)}">Set count</button></div><div class="lgw"><table class="lg"><thead><tr><th>Date</th><th>Type</th><th class="n">Qty</th><th class="n">Balance</th><th>Note</th></tr></thead><tbody>${lg.map(m=>`<tr><td class="mono mu">${m.date}</td><td>${spark(tc[m.type]||'bl',MT[m.type]||m.type)}</td><td class="n ${m.qty<0?'bad':'ok'}">${m.qty>0?'+':''}${m.qty}</td><td class="n">${m.bal}</td><td class="rm">${esc(m.note)}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">No movements yet.</td></tr>'}</tbody></table></div>`:'<p class="mu">Inventory tracking is off for this SKU \u2014 turn it on in Edit.</p>');$('mo').classList.add('on')}
+const dd=(a,b,up)=>b&&a!==b?`<small class="${(a>b)===up?'ok':'bad'}">${a>b?'\u25b2':'\u25bc'} ${Math.abs((a-b)/b*100).toFixed(1)}%</small>`:'';
+function skHist2(code){const s=sku(code),h=hist(code).reverse(),pt=PT(),pr=(x,t)=>t===pt[0]?x.price:((x.pp||{})[t]||0);
+$('box').innerHTML=hd(code,s.name+(s.variant?' \u00b7 '+s.variant:''),'History')+`<div class="lgw"><table class="lg"><thead><tr><th>Effective</th><th class="n">Cost</th>${pt.map(t=>`<th class="n">${esc(t)}</th>`).join('')}<th>Remark</th></tr></thead><tbody>${h.map((x,i)=>{const p=h[i+1];return`<tr><td class="mono">${x.date}${i?'':' '+spark('gd','NOW')}</td><td class="n">${x.cost>0?fm(x.cost):'<span class="mu">TBA</span>'}${p&&x.cost>0?dd(x.cost,p.cost,false):''}</td>${pt.map(t=>{const v=pr(x,t);return v>0?`<td class="n"><b>${fm(v)}</b>${x.cost>0?`<small class="${v<x.cost?'bad':'mu'}">${pc(mg(x.cost,v))} margin</small>`:''}${p?dd(v,pr(p,t),true):''}</td>`:'<td class="n mu">\u2014</td>'}).join('')}<td class="rm">${esc(x.remark)}</td></tr>`}).join('')||`<tr><td colspan="${3+pt.length}" class="mu">No history yet.</td></tr>`}</tbody></table></div>`;$('mo').classList.add('on')}
+function svHist2(code){const h=(S.svHistory||[]).filter(x=>x.code===code).sort((a,b)=>a.date.localeCompare(b.date)).reverse(),sv=(S.services||[]).find(x=>x.code===code)||{name:''},H=['Excl.','Regular','Express','Exp %','Treat.','Treat %','Dry','Exp DC'],f=(v,k)=>v>0?(k.endsWith('Pct')?'+'+v+'%':fm(v)):'\u2014';
+const cell=(o,k,p)=>{const v=o[k]||0,w=p?(p[k]||0):v,ch=p&&w!==v;return`<td class="n ${ch?'gd':''}">${f(v,k)}${ch?`<small class="mu">was ${f(w,k)}</small>`:''}</td>`};
+$('box').innerHTML=hd(code,sv.name+' \u2014 cyan cells show a changed tier','History')+`<div class="lgw"><table class="lg"><thead><tr><th>Effective</th>${H.map(x=>`<th class="n">${x}</th>`).join('')}<th>Remark</th></tr></thead><tbody>${h.map((x,i)=>`<tr><td class="mono">${x.date}${i?'':' '+spark('gd','NOW')}</td>${SVK.map(k=>cell(x.snap,k,h[i+1]&&h[i+1].snap)).join('')}<td class="rm">${esc(x.remark)}</td></tr>`).join('')||'<tr><td colspan="10" class="mu">No history yet.</td></tr>'}</tbody></table></div>`;$('mo').classList.add('on')}
+stockModal=stockModal2;skHist=skHist2;svHist=svHist2;A.stk=stockModal2;A.skHist=skHist2;A.svHist=svHist2;
+
+const _skuR=skuR;
+skuR=function(){_skuR();const pt=PT(),pr=(h,t)=>t===pt[0]?h.price:((h.pp||{})[t]||0);
+$('hb').closest('table').querySelector('thead tr').innerHTML='<th>Date</th><th>SKU</th><th class="r">Cost</th>'+pt.map(t=>`<th class="r">${esc(t)}</th>`).join('')+'<th>Remark</th>';
+$('hb').innerHTML=[...S.history].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12).map(h=>{const ls=pt.some(t=>{const p=pr(h,t);return p>0&&h.cost>0&&p<h.cost});return`<tr class="${ls?'ls':''}"><td class="mono mu">${h.date}</td><td class="mono gd">${esc(h.skuCode)}</td><td class="r mono">${h.cost>0?fm(h.cost):'<span class="mu">TBA</span>'}</td>${pt.map(t=>{const p=pr(h,t);return p>0?`<td class="r mono"><b>${fm(p)}</b>${h.cost>0?`<div class="${p<h.cost?'bad':'ok'}" style="font-size:10px">${pc(mg(h.cost,p))}</div>`:''}</td>`:'<td class="r mono mu">\u2014</td>'}).join('')}<td style="white-space:normal;color:var(--mu);font-size:12px;max-width:260px">${esc(h.remark)}</td></tr>`}).join('')||`<tr><td colspan="${4+pt.length}" class="mu">No price history yet.</td></tr>`};
+$('sq').addEventListener('input',deb(skuR));
+})();
+</script>
+
 </body>
 </html>
