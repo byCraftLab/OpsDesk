@@ -1305,6 +1305,11 @@ tick();setInterval(tick,1000)})();
 #mb td{vertical-align:middle}
 #mb td.fr{white-space:normal;min-width:240px;max-width:420px;line-height:1.4}
 #mb tr.iu td:first-child{box-shadow:inset 2px 0 0 var(--vi)}
+#mb tr.grp{cursor:pointer}
+#mb tr.grp:hover td{background:rgba(127,127,127,.08)}
+#mb tr.grp .chev{display:inline-block;width:16px;opacity:.6}
+#mb tr.mvc td{background:rgba(127,127,127,.06)}
+#mb tr.mvc td.itm{padding-left:34px}
 #mb td.itm .mu{max-width:260px}
 #mf .mu{font-weight:500;margin-left:4px;opacity:.8}
 #mb td.act .btn.dl{color:var(--bad)}
@@ -1312,7 +1317,7 @@ tick();setInterval(tick,1000)})();
 </style>
 <script>
 (function(){
-var mf='ALL',CAP=300,GRP={sale:['sale'],sample:['sample'],'in':['in','opening','void'],adj:['out','set']},
+var mf='ALL',CAP=300,OPEN={},GRP={sale:['sale'],sample:['sample'],'in':['in','opening','void'],adj:['out','set']},
 TC={sale:'bl',sample:'vi','in':'ok',opening:'ok',void:'ok',out:'bad',set:'gd'};
 function grp(t){for(var k in GRP)if(GRP[k].indexOf(t)>-1)return k;return'adj'}
 window.stocksR=function(){
@@ -1333,12 +1338,23 @@ window.stocksR=function(){
   else who=m.note||'';
   if(q&&[m.code,k.name,k.variant,who,by,ref,m.note].join(' ').toLowerCase().indexOf(q)<0)continue;
   rows.push({m:m,k:k,who:who,ref:ref,by:by})}
- var shown=rows.slice(0,CAP);
- $('mb').innerHTML=shown.map(function(r){var m=r.m,n=+m.qty||0;
-  return'<tr class="'+(m.type==='sample'?'iu':'')+'"><td class="mono mu">'+esc(m.date)+'</td><td class="itm"><b>'+esc(r.k.name)+'</b><div class="mu">'+esc(m.code)+(r.k.variant&&r.k.variant!=='-'?' \u00b7 '+esc(r.k.variant):'')+'</div></td><td>'+spark(TC[m.type]||'gd',MT[m.type]||m.type)+'</td><td class="r num '+(n<0?'bad':'ok')+'">'+(n>0?'+':'')+n+'</td><td class="r num">'+esc(m.bal)+'</td><td class="fr">'+((r.by||r.who)?(r.by?'<b>'+esc(r.by)+'</b>'+(r.who?' \u00b7 ':''):'')+esc(r.who):'<span class="mu">\u2014</span>')+(m.ed?' <small class="mu">edited</small>':'')+'</td><td class="mono mu">'+esc(r.ref)+'</td>'+(lock(m)?'<td class="act mu" style="font-size:12px" title="Sale stock follows the invoice \u2014 edit or delete it in Sales">In Sales</td>':'<td class="act"><button class="btn sm" data-act="mvEdit" data-id="'+esc(m.id)+'">Edit</button><button class="btn sm dl" data-act="mvDel" data-id="'+esc(m.id)+'">Delete</button></td>')+'</tr>'}).join('')
+ var ents=[],gi={};
+ rows.forEach(function(r){var k=gkey(r.m);if(k&&gi[k]!==undefined)ents[gi[k]].rows.push(r);else{if(k)gi[k]=ents.length;ents.push({k:k,rows:[r]})}});
+ var shown=ents.slice(0,CAP);
+ function rowH(r,ch){var m=r.m,n=+m.qty||0;
+  return'<tr class="'+(m.type==='sample'?'iu':'')+(ch?' mvc':'')+'"><td class="mono mu">'+esc(m.date)+'</td><td class="itm"><b>'+esc(r.k.name)+'</b><div class="mu">'+esc(m.code)+(r.k.variant&&r.k.variant!=='-'?' \u00b7 '+esc(r.k.variant):'')+'</div></td><td>'+spark(TC[m.type]||'gd',MT[m.type]||m.type)+'</td><td class="r num '+(n<0?'bad':'ok')+'">'+(n>0?'+':'')+n+'</td><td class="r num">'+esc(m.bal)+'</td><td class="fr">'+((r.by||r.who)?(r.by?'<b>'+esc(r.by)+'</b>'+(r.who?' \u00b7 ':''):'')+esc(r.who):'<span class="mu">\u2014</span>')+(m.ed?' <small class="mu">edited</small>':'')+'</td><td class="mono mu">'+esc(r.ref)+'</td>'+(lock(m)?'<td class="act mu" style="font-size:12px" title="Sale stock follows the invoice \u2014 edit or delete it in Sales">In Sales</td>':'<td class="act"><button class="btn sm" data-act="mvEdit" data-id="'+esc(m.id)+'">Edit</button><button class="btn sm dl" data-act="mvDel" data-id="'+esc(m.id)+'">Delete</button></td>')+'</tr>'}
+ function grpH(e){var R=e.rows,f=R[0],m=f.m,tot=0,names=[],seen={},ed=0,op=!!(OPEN[e.k]||q);
+  R.forEach(function(r){tot+=+r.m.qty||0;if(r.m.ed)ed=1;if(!seen[r.k.name]){seen[r.k.name]=1;names.push(r.k.name)}});
+  var nm=names.slice(0,2).join(', ')+(names.length>2?' +'+(names.length-2)+' more':''),who=m.type==='void'?'Sale '+baseOf(m.ref)+' deleted':(f.who||(m.type==='sale'?'Sale '+baseOf(m.ref):'')),
+  act=lock(m)?'<td class="act mu" style="font-size:12px" title="Sale stock follows the invoice \u2014 edit or delete it in Sales">In Sales</td>':'<td class="act"><button class="btn sm" data-act="mvEdit" data-id="'+esc(m.id)+'">Edit</button></td>';
+  return'<tr class="grp '+(m.type==='sample'?'iu':'')+'" data-act="mvTog" data-id="'+esc(e.k)+'"><td class="mono mu">'+esc(m.date)+'</td><td class="itm"><span class="chev">'+(op?'\u25be':'\u25b8')+'</span><b>'+R.length+' items</b><div class="mu">'+esc(nm)+'</div></td><td>'+spark(TC[m.type]||'gd',MT[m.type]||m.type)+'</td><td class="r num '+(tot<0?'bad':'ok')+'">'+(tot>0?'+':'')+tot+'</td><td class="r num"><span class="mu">\u2014</span></td><td class="fr">'+((f.by||who)?(f.by?'<b>'+esc(f.by)+'</b>'+(who?' \u00b7 ':''):'')+esc(who):'<span class="mu">\u2014</span>')+(ed?' <small class="mu">edited</small>':'')+'</td><td class="mono mu">'+esc(f.ref)+'</td>'+act+'</tr>'+(op?R.map(function(r){return rowH(r,1)}).join(''):'')}
+ $('mb').innerHTML=shown.map(function(e){return e.rows.length>1?grpH(e):rowH(e.rows[0])}).join('')
   ||'<tr><td colspan="8" class="mu empty">'+(log.length?'No movements match this filter.':'No stock movements yet \u2014 turn on inventory tracking for a SKU, then log a sale or internal use.')+'</td></tr>';
  $('mc').textContent=rows.length>CAP?'Latest '+CAP+' of '+rows.length:rows.length+' movement'+(rows.length===1?'':'s');
 };
+function baseOf(id){var x=String(id||'').match(/^(S-[^-]+)/);return x?x[1]:String(id||'')}
+function gkey(m){var id=String(m.ref||'');if(!id)return'';if(m.type==='sample')return'sample|'+id;if(/^S-/.test(id))return m.type+'|'+baseOf(id);return''}
+A.mvTog=function(k){OPEN[k]=!OPEN[k];window.stocksR()};
 function lock(m){return m.type==='sale'||m.type==='void'||/^Cancelled order/i.test(m.note||'')}
 function fidx(id){var L=S.stockLog||[];for(var i=0;i<L.length;i++)if(L[i].id===id)return i;return -1}
 function shift(i,code,d){var L=S.stockLog||[];for(var j=i;j<L.length;j++)if(L[j].code===code)L[j].bal=(+L[j].bal||0)+d}
