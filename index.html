@@ -1307,7 +1307,9 @@ tick();setInterval(tick,1000)})();
 #mb tr.iu td:first-child{box-shadow:inset 2px 0 0 var(--vi)}
 #mb tr.grp{cursor:pointer}
 #mb tr.grp:hover td{background:rgba(127,127,127,.08)}
-#mb tr.grp .chev{display:inline-block;width:16px;opacity:.6}
+#mb tr.grp .mvh{display:flex;align-items:center;gap:9px}
+#mb tr.grp .mvch{flex:none;width:7px;height:7px;border-right:2px solid var(--mu);border-bottom:2px solid var(--mu);transform:rotate(-45deg);transition:transform .2s;margin:0 2px 0 1px}
+#mb tr.grp.open .mvch{transform:rotate(45deg);margin-top:-3px}
 #mb tr.mvc td{background:rgba(127,127,127,.06)}
 #mb tr.mvc td.itm{padding-left:34px}
 #mb td.itm .mu{max-width:260px}
@@ -1347,7 +1349,7 @@ window.stocksR=function(){
   R.forEach(function(r){tot+=+r.m.qty||0;if(r.m.ed)ed=1;if(!seen[r.k.name]){seen[r.k.name]=1;names.push(r.k.name)}});
   var nm=names.slice(0,2).join(', ')+(names.length>2?' +'+(names.length-2)+' more':''),who=m.type==='void'?'Sale '+baseOf(m.ref)+' deleted':(f.who||(m.type==='sale'?'Sale '+baseOf(m.ref):'')),
   act=lock(m)?'<td class="act mu" style="font-size:12px" title="Sale stock follows the invoice \u2014 edit or delete it in Sales">In Sales</td>':'<td class="act"><button class="btn sm" data-act="mvEdit" data-id="'+esc(m.id)+'">Edit</button></td>';
-  return'<tr class="grp '+(m.type==='sample'?'iu':'')+'" data-act="mvTog" data-id="'+esc(e.k)+'"><td class="mono mu">'+esc(m.date)+'</td><td class="itm"><span class="chev">'+(op?'\u25be':'\u25b8')+'</span><b>'+R.length+' items</b><div class="mu">'+esc(nm)+'</div></td><td>'+spark(TC[m.type]||'gd',MT[m.type]||m.type)+'</td><td class="r num '+(tot<0?'bad':'ok')+'">'+(tot>0?'+':'')+tot+'</td><td class="r num"><span class="mu">\u2014</span></td><td class="fr">'+((f.by||who)?(f.by?'<b>'+esc(f.by)+'</b>'+(who?' \u00b7 ':''):'')+esc(who):'<span class="mu">\u2014</span>')+(ed?' <small class="mu">edited</small>':'')+'</td><td class="mono mu">'+esc(f.ref)+'</td>'+act+'</tr>'+(op?R.map(function(r){return rowH(r,1)}).join(''):'')}
+  return'<tr class="grp '+(m.type==='sample'?'iu ':'')+(op?'open':'')+'" data-act="mvTog" data-id="'+esc(e.k)+'"><td class="mono mu">'+esc(m.date)+'</td><td class="itm"><div class="mvh"><span class="mvch"></span><b>'+R.length+' items</b></div><div class="mu">'+esc(nm)+'</div></td><td>'+spark(TC[m.type]||'gd',MT[m.type]||m.type)+'</td><td class="r num '+(tot<0?'bad':'ok')+'">'+(tot>0?'+':'')+tot+'</td><td class="r num"><span class="mu">\u2014</span></td><td class="fr">'+((f.by||who)?(f.by?'<b>'+esc(f.by)+'</b>'+(who?' \u00b7 ':''):'')+esc(who):'<span class="mu">\u2014</span>')+(ed?' <small class="mu">edited</small>':'')+'</td><td class="mono mu">'+esc(f.ref)+'</td>'+act+'</tr>'+(op?R.map(function(r){return rowH(r,1)}).join(''):'')}
  $('mb').innerHTML=shown.map(function(e){return e.rows.length>1?grpH(e):rowH(e.rows[0])}).join('')
   ||'<tr><td colspan="8" class="mu empty">'+(log.length?'No movements match this filter.':'No stock movements yet \u2014 turn on inventory tracking for a SKU, then log a sale or internal use.')+'</td></tr>';
  $('mc').textContent=rows.length>CAP?'Latest '+CAP+' of '+rows.length:rows.length+' movement'+(rows.length===1?'':'s');
