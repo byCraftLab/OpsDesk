@@ -1344,7 +1344,7 @@ function fidx(id){var L=S.stockLog||[];for(var i=0;i<L.length;i++)if(L[i].id===i
 function shift(i,code,d){var L=S.stockLog||[];for(var j=i;j<L.length;j++)if(L[j].code===code)L[j].bal=(+L[j].bal||0)+d}
 A.mvEdit=function(id){var i=fidx(id);if(i<0)return;var m=S.stockLog[i];if(lock(m))return;var isS=m.type==='sample',isSet=m.type==='set',
  sk=S.skus.find(function(x){return x.code===m.code}),plain=isS?String(m.note||'').replace(/^Internal Use\s*\u00b7\s*/i,'').replace(/^no note$/i,''):(m.note||'');
- form({title:'Edit record \u00b7 '+m.code,msg:sku(m.code).name+' \u2014 changing the quantity also changes stock on hand and the balances after this record.',ok:'Save',
+ form({title:'Edit record \u00b7 '+m.code,msg:sku(m.code).name+' \u2014 changing the quantity also changes stock on hand and the balances after this record.'+(isS&&m.ref&&S.stockLog.filter(function(x){return x.type==='sample'&&x.ref===m.ref}).length>1?' Date, taken by and remark apply to every item under '+m.ref+'.':''),ok:'Save',
   fields:[{k:'date',l:'Date',t:'date',v:m.date},{k:'qty',l:isSet?'Change (+ adds, \u2212 removes)':'Quantity',t:'number',v:isSet?m.qty:Math.abs(m.qty)}].concat(isS?[{k:'by',l:'Taken by',v:m.by||'',w:1}]:[],[{k:'note',l:isS?'Remark / purpose':'Remark',v:plain,w:1}]),
   save:function(v){var j=fidx(id);if(j<0)return;var r=S.stockLog[j];
    if(!v.date){toast('Pick a date');return false}
@@ -1353,6 +1353,7 @@ A.mvEdit=function(id){var i=fidx(id);if(i<0)return;var m=S.stockLog[i];if(lock(m
    if(sk&&d&&(sk.stock||0)+d<0){toast('Not enough stock \u2014 this would take stock below 0');return false}
    if(sk&&d)sk.stock=(sk.stock||0)+d;if(d)shift(j,r.code,d);
    r.qty=nq;r.date=v.date;if(isS)r.by=String(v.by||'').trim();r.note=isS?'Internal Use \u00b7 '+(v.note||'no note'):v.note;r.ed=1;
+   if(isS&&r.ref)S.stockLog.forEach(function(x){if(x!==r&&x.type==='sample'&&x.ref===r.ref){x.date=r.date;x.by=r.by;x.note=r.note;x.ed=1}});
    save();render();toast('Record updated')}})};
 A.mvDel=function(id){var i=fidx(id);if(i<0)return;var m=S.stockLog[i];if(lock(m))return;var sk=S.skus.find(function(x){return x.code===m.code}),d=-m.qty;
  form({title:'Delete stock record',msg:'Removes this record and reverses it: '+(d>0?'+':'')+d+' unit'+(Math.abs(d)===1?'':'s')+(d>0?' back into':' out of')+' stock on hand ('+m.code+').',ok:'Delete',danger:1,hold:1,
