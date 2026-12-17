@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
 <!-- OpsDesk icon set -->
 <meta name="application-name" content="OpsDesk">
 <meta name="apple-mobile-web-app-title" content="OpsDesk">
@@ -189,7 +189,7 @@ main{padding:14px 12px 120px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))
 </aside>
 <div class="mainc">
 <header><div style="min-width:0"><h1 id="ht"></h1><p id="hs"></p></div>
-<div style="display:flex;gap:8px"><button class="btn hb ic" data-act="settings" title="Settings" aria-label="Settings">⚙</button><button class="btn p" data-act="sale">+ New Sale</button></div></header>
+<div style="display:flex;gap:8px;align-items:center"><div class="clk" id="clk" role="timer" aria-label="Current date and time"><i class="clk-dot" aria-hidden="true"></i><span class="clk-d" id="clkD"></span><span class="clk-s" aria-hidden="true">·</span><span class="clk-t" id="clkT"></span></div><button class="btn hb ic" data-act="settings" title="Settings" aria-label="Settings">⚙</button><button class="btn p" data-act="sale">+ New Sale</button></div></header>
 <main id="main">
 <section class="view" id="v-overview"><div class="kpis" id="kpis"></div>
 <div class="row2"><div class="card"><h2>Revenue, cost &amp; nett profit</h2><div class="sub">Monthly trend — a red point marks a loss month</div><div id="chart"></div></div>
@@ -264,9 +264,9 @@ const tg=+S.target||1e6;$('tA').textContent=fm(R);$('tP').textContent=(R/tg*100)
 requestAnimationFrame(()=>$('tB').style.width=Math.max(R?3:0,Math.min(100,R/tg*100))+'%');
 $('cats').innerHTML=cats().map(c=>{const a=S.skus.filter(s=>s.category===c),pr=a.filter(s=>s.cost>0),av=pr.length?pr.reduce((x,s)=>x+mg(s.cost,s.price),0)/pr.length:0,l=a.filter(s=>minP(s)<s.cost).length;return`<div class="cat"><div><b>${c}</b> <span class="mu" style="font-size:11px">${a.length} SKUs</span> ${l?spark('bad',l+' loss'):''}</div><b class="mono ${av<0?'bad':'ok'}">${pc(av)}</b></div>`}).join('')||'<div class="mu" style="font-size:12px">Add SKUs to see category margins.</div>';
 chart();crmR()}
-function chart(){const M={};S.sales.forEach(s=>{const y=(s.date||'').slice(0,7),m=met(s);M[y]=M[y]||{y,s:0,c:0,n:0};M[y].s+=m.ts;M[y].c+=m.tc+m.ex;M[y].n+=m.n});const a=Object.values(M).sort((p,q)=>p.y.localeCompare(q.y));
+function chart(){const bx=$('chart');bx.innerHTML='';const CW=Math.round(bx.clientWidth),CH=Math.round(bx.clientHeight)-26;const M={};S.sales.forEach(s=>{const y=(s.date||'').slice(0,7),m=met(s);M[y]=M[y]||{y,s:0,c:0,n:0};M[y].s+=m.ts;M[y].c+=m.tc+m.ex;M[y].n+=m.n});const a=Object.values(M).sort((p,q)=>p.y.localeCompare(q.y));
 if(!a.length){$('chart').innerHTML='<div class="mu">No sales yet.</div>';return}
-const all=a.flatMap(m=>[m.s,m.c,m.n]),hi=Math.max(100,...all)*1.08,lo=Math.min(0,...all)*1.08,W=560,H=240,pl=42,pr=24,pt=14,pb=28,ph=H-pt-pb,pw=W-pl-pr;
+const all=a.flatMap(m=>[m.s,m.c,m.n]),hi=Math.max(100,...all)*1.08,lo=Math.min(0,...all)*1.08,W=CW>200?CW:560,H=CH>180?CH:240,pl=42,pr=24,pt=14,pb=28,ph=H-pt-pb,pw=W-pl-pr;
 const X=i=>a.length>1?pl+pw*i/(a.length-1):pl+pw/2,Y=v=>pt+ph*(1-(v-lo)/(hi-lo));
 const P=k=>{if(a.length<2)return'';let d=`M${X(0)} ${Y(a[0][k])}`;for(let i=1;i<a.length;i++){const cx=(X(i-1)+X(i))/2;d+=`C${cx} ${Y(a[i-1][k])} ${cx} ${Y(a[i][k])} ${X(i)} ${Y(a[i][k])}`}return d};
 const S3=[['s','Sales','var(--gd)'],['c','Cost','var(--bl)'],['n','Nett','var(--ok)']],fv=v=>Math.abs(v)>=1e3?(v/1e3).toFixed(1)+'k':Math.round(v);
@@ -276,7 +276,7 @@ const area=a.length>1?`<path d="${P('s')}L${X(a.length-1)} ${Y(lo)}L${X(0)} ${Y(
 const lines=S3.map((q,j)=>P(q[0])?`<path class="l w" pathLength="1" d="${P(q[0])}" stroke="${q[2]}" style="animation-delay:${j*180}ms"/><path class="l" pathLength="1" d="${P(q[0])}" stroke="${q[2]}" style="animation-delay:${j*180}ms"/>`:'').join('');
 const dots=S3.map(q=>a.map((m,i)=>`<circle class="d" cx="${X(i)}" cy="${Y(m[q[0]])}" r="3.6" fill="var(--bg)" stroke="${q[0]==='n'&&m.n<0?'var(--bad)':q[2]}" stroke-width="2"><title>${m.y} ${q[1]}: ${fm(m[q[0]])}</title></circle>`).join('')).join('');
 const lb=a.map((m,i)=>`<text x="${X(i)}" y="${H-8}" fill="var(--mu)" font-size="11" text-anchor="middle" font-family="Inter">${m.y}</text>`).join('');
-$('chart').innerHTML=`<div style="display:flex;gap:16px;font-size:11px;margin-bottom:6px;flex-wrap:wrap" class="mu">${S3.map(q=>`<span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:2px;border-radius:2px;background:${q[2]};box-shadow:0 0 8px ${q[2]}"></i>${q[1]}</span>`).join('')}<span class="bad">● Loss month</span></div><svg viewBox="0 0 ${W} ${H}" style="width:100%;max-height:270px" class="lc"><defs><filter id="gl" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gd)" stop-opacity=".2"/><stop offset="1" style="stop-color:var(--gd)" stop-opacity="0"/></linearGradient></defs>${g}${area}${lines}${dots}${lb}</svg>`}
+$('chart').innerHTML=`<div style="display:flex;gap:16px;font-size:11px;margin-bottom:6px;height:20px;align-items:center;overflow:hidden" class="mu">${S3.map(q=>`<span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:2px;border-radius:2px;background:${q[2]};box-shadow:0 0 8px ${q[2]}"></i>${q[1]}</span>`).join('')}<span class="bad">● Loss month</span></div><div class="cw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%" class="lc"><defs><filter id="gl" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gd)" stop-opacity=".2"/><stop offset="1" style="stop-color:var(--gd)" stop-opacity="0"/></linearGradient></defs>${g}${area}${lines}${dots}${lb}</svg></div>`}
 function pills(id,list,cur,act,red){$(id).innerHTML=list.map(l=>`<button class="${cur===l[0]?'on':''} ${red&&l[0]==='LOSS'?'red':''}" data-act="${act}" data-id="${l[0]}">${l[1]}</button>`).join('')}
 function crmR(){pills('cf',[['ALL','All'],['OVERDUE','Overdue'],['Lead','Lead'],['Quotation Sent','Quotation'],['Sample Delivered','Sample'],['Negotiation','Negotiation'],['Won','Won'],['Cancelled','Cancelled']],cf,'cf');
 const od=S.crm.filter(crmOd).length;$('od').style.display=od?'':'none';$('od').textContent=od+' overdue';
@@ -1244,5 +1244,44 @@ tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--gd)}
 @media(prefers-reduced-motion:reduce){.kpi:hover,.cc:hover,.btn:hover{transform:none}}
 </style>
 
+<style id="neon4">
+/* ===== v11 alignment fixes ===== */
+.row2{align-items:stretch}
+.row2>.card:first-child{display:flex;flex-direction:column}
+#chart{flex:1;display:flex;flex-direction:column;min-height:256px;min-width:0}
+#chart .cw{flex:1;position:relative;min-height:230px}
+#chart .cw svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+/* space between the CRM filter row and its cards */
+#crm{margin-top:20px}
+/* filter pills and the add button share one height and baseline */
+.pills button,.tools .btn.sm{min-height:36px}
+.tools{row-gap:12px}
+.tools .pills{align-items:center}
+</style>
+<script>
+/* redraw the overview chart whenever its box changes size (resize, sidebar collapse, tab switch) */
+(function(){var bx=document.getElementById('chart');if(!bx||!window.ResizeObserver)return;var t,lw=0,lh=0;
+new ResizeObserver(function(){clearTimeout(t);t=setTimeout(function(){var w=bx.clientWidth,h=bx.clientHeight;
+if(w&&(Math.abs(w-lw)>2||Math.abs(h-lh)>2)){lw=w;lh=h;try{chart()}catch(e){console.error(e)}}},120)}).observe(bx)})();
+</script>
+<style id="neon5">
+/* ===== v12 header clock with breathing light ===== */
+.clk{display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 20px 0 16px;border-radius:99px;border:1px solid color-mix(in srgb,var(--gd) 28%,var(--ln));background:color-mix(in srgb,var(--gd) 7%,var(--pn));font:600 13px/1 'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.12em;white-space:nowrap;color:color-mix(in srgb,var(--tx) 55%,var(--mu));font-variant-numeric:tabular-nums;user-select:none;animation:clkp 3.6s ease-in-out infinite}
+.clk-s{opacity:.55}
+.clk-t{color:color-mix(in srgb,var(--tx) 78%,var(--mu))}
+.clk-dot{flex:0 0 8px;width:8px;height:8px;border-radius:50%;background:var(--gd);animation:clkb 3.6s ease-in-out infinite}
+@keyframes clkb{0%,100%{opacity:.3;box-shadow:0 0 0 0 transparent,0 0 3px color-mix(in srgb,var(--gd) 30%,transparent)}50%{opacity:1;box-shadow:0 0 0 4px color-mix(in srgb,var(--gd) 14%,transparent),0 0 14px 2px color-mix(in srgb,var(--gd) 70%,transparent)}}
+@keyframes clkp{0%,100%{border-color:color-mix(in srgb,var(--gd) 26%,var(--ln));box-shadow:0 0 0 transparent}50%{border-color:color-mix(in srgb,var(--gd) 55%,var(--ln));box-shadow:0 0 18px -5px color-mix(in srgb,var(--gd) 40%,transparent)}}
+@media(max-width:860px){.clk{height:36px;padding:0 14px 0 12px;font-size:12px;gap:8px}}
+@media(max-width:560px){.clk-d,.clk-s{display:none}}
+@media(prefers-reduced-motion:reduce){.clk,.clk-dot{animation:none!important}.clk-dot{opacity:1;box-shadow:0 0 8px color-mix(in srgb,var(--gd) 60%,transparent)}}
+</style>
+<script>
+(function(){var D=document.getElementById('clkD'),T=document.getElementById('clkT'),C=document.getElementById('clk');if(!D||!T)return;var ld='',lt='';
+function tick(){var n=new Date(),wd=n.toLocaleDateString('en-US',{weekday:'short'}),mo=n.toLocaleDateString('en-US',{month:'short'}),
+d=(wd+' '+n.getDate()+' '+mo).toUpperCase(),t=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);
+if(d!==ld){D.textContent=d;ld=d}if(t!==lt){T.textContent=t;lt=t;if(C)C.title=n.toLocaleString()}}
+tick();setInterval(tick,1000)})();
+</script>
 </body>
 </html>
