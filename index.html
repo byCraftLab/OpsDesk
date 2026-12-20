@@ -293,19 +293,80 @@ const dots=S3.map(q=>a.map((m,i)=>`<circle class="d" cx="${X(i)}" cy="${Y(m[q[0]
 const lb=a.map((m,i)=>`<text x="${X(i)}" y="${H-8}" fill="var(--mu)" font-size="11" text-anchor="middle" font-family="Inter">${m.y}</text>`).join('');
 $('chart').innerHTML=`<div style="display:flex;gap:16px;font-size:11px;margin-bottom:6px;height:20px;align-items:center;overflow:hidden" class="mu">${S3.map(q=>`<span style="display:flex;align-items:center;gap:6px"><i style="width:14px;height:2px;border-radius:2px;background:${q[2]};box-shadow:0 0 8px ${q[2]}"></i>${q[1]}</span>`).join('')}<span class="bad">● Loss month</span></div><div class="cw"><svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%" class="lc"><defs><filter id="gl" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><linearGradient id="ag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--gd)" stop-opacity=".2"/><stop offset="1" style="stop-color:var(--gd)" stop-opacity="0"/></linearGradient></defs>${g}${area}${lines}${dots}${lb}</svg></div>`}
 function pills(id,list,cur,act,red){$(id).innerHTML=list.map(l=>`<button class="${cur===l[0]?'on':''} ${red&&l[0]==='LOSS'?'red':''}" data-act="${act}" data-id="${l[0]}">${l[1]}</button>`).join('')}
+/* ===== advanced filters: SKU / Sales / Stocks / CRM / To-Do ===== */
+const FX={sku:{},service:{},sales:{},stocks:{},crm:{},todo:{}},FXOPEN={},FXTM={};
+const fxU=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>String(x).localeCompare(String(y)));
+const fxA=['','All'],fxCode=c=>[c,c+' \u00b7 '+sku(c).name];
+const FXD={
+sku:()=>[['trk','Inventory','s',[fxA,['1','Tracked'],['0','Not tracked']]],['stk','Stock level','s',[fxA,['ok','In stock'],['low','Low stock'],['out','Out of stock']]],['mgn','Margin','s',[fxA,['ok','Healthy'],['low','Low margin'],['loss','Loss'],['nocost','No cost']]],['cmin','Cost from (RM)','n'],['cmax','Cost to (RM)','n'],['sort','Sort by','s',[['','Default'],['name','Name A\u2013Z'],['cost-','Cost high \u2192 low'],['cost+','Cost low \u2192 high'],['stock+','Stock low \u2192 high'],['mg+','Margin low \u2192 high']]]],
+service:()=>[['pricing','Has price for','s',[fxA,['ex','Exclusive'],['exp','Express'],['tr','Treatment'],['dry','Dry clean'],['dryExp','Dry express']]],['rmin','Regular from (RM)','n'],['rmax','Regular to (RM)','n'],['sort','Sort by','s',[['','Default'],['name','Name A\u2013Z'],['group','Group A\u2013Z'],['reg-','Regular high \u2192 low'],['reg+','Regular low \u2192 high']]]],
+sales:()=>[['from','Date from','d'],['to','Date to','d'],['client','Client','s',[fxA,...fxU(S.sales.map(x=>x.client)).map(c=>[c,c])]],['sku','SKU / item','s',[fxA,...fxU(S.sales.map(x=>x.skuCode)).map(fxCode)]],['mmin','Margin from (%)','n'],['mmax','Margin to (%)','n'],['sort','Sort by','s',[['','Newest first'],['old','Oldest first'],['sales','Sales high \u2192 low'],['profit','Nett profit high \u2192 low'],['mg','Margin low \u2192 high']]]],
+stocks:()=>{const L=S.stockLog||[];return[['from','Date from','d'],['to','Date to','d'],['code','Item','s',[fxA,...fxU(L.map(m=>m.code)).map(fxCode)]],['dir','Direction','s',[fxA,['+','Stock added (+)'],['-','Stock removed (\u2212)']]],['by','Taken by','s',[fxA,...fxU(L.map(m=>m.by)).map(c=>[c,c])]],['sort','Sort by','s',[['','Newest first'],['old','Oldest first'],['qty','Quantity high \u2192 low'],['item','Item A\u2013Z']]]]},
+crm:()=>[['t','Search','t'],['from','Next follow-up from','d'],['to','Next follow-up to','d'],['sku','SKU','s',[fxA,...fxU(S.crm.map(c=>c.skuCode)).map(fxCode)]],['vmin','Value from (RM)','n'],['vmax','Value to (RM)','n'],['sort','Sort by','s',[['','Default (next date)'],['val','Value high \u2192 low'],['client','Client A\u2013Z'],['late','Next date, latest first']]]],
+todo:()=>[['t','Search','t'],['from','Due from','d'],['to','Due to','d'],['pr','Priority','s',[fxA,['High','High'],['Medium','Medium'],['Low','Low']]],['src','Source','s',[fxA,['todo','My tasks'],['crm','CRM follow-ups']]],['sort','Sort within each day','s',[['','Time (default)'],['pr','Priority first'],['title','Title A\u2013Z']]]]
+};
+const FXPAST=[['Today','p1'],['7 days','p7'],['30 days','p30'],['This month','m'],['This year','y']],FXNEXT=[['Today','t'],['Next 7 days','n7'],['Next 30 days','n30'],['This month','m']];
+const FXP={sales:FXPAST,stocks:FXPAST,crm:FXNEXT,todo:FXNEXT};
+function fxRange(c){const t=dt(0),y=t.slice(0,4),m=t.slice(0,7);
+ if(c==='t')return[t,t];if(c==='y')return[y+'-01-01',y+'-12-31'];
+ if(c==='m')return[m+'-01',m+'-'+pad(new Date(+y,+t.slice(5,7),0).getDate())];
+ if(c[0]==='p')return[dt(1-(+c.slice(1))),t];return[t,dt(+c.slice(1))]}
+const fxN=v=>Object.values(FX[v]).filter(x=>x!==''&&x!=null).length;
+const fxNum=(F,k)=>F[k]===''||F[k]==null||isNaN(+F[k])?null:+F[k];
+const fxR=(x,lo,hi)=>(lo==null||x>=lo)&&(hi==null||x<=hi);
+const fxD=(F,d)=>{let a=F.from||'',b=F.to||'';if(!a&&!b)return 1;if(!d)return 0;if(a&&b&&a>b)[a,b]=[b,a];return(!a||d>=a)&&(!b||d<=b)};
+const fxQ=(F,arr)=>{const q=(F.t||'').trim().toLowerCase();return!q||arr.join(' ').toLowerCase().includes(q)};
+function fxSku(s){const F=FX.sku;
+ if(F.trk&&(F.trk==='1')!==!!s.track)return 0;
+ if(F.stk){const t=stState(s);if(!s.track||(F.stk==='ok'?t!==0:F.stk==='low'?t!==1:t!==2))return 0}
+ if(F.mgn){const nc=!(s.cost>0),l=!nc&&minP(s)<s.cost,m=nc?0:wm(s),k=nc?'nocost':l?'loss':m<LOWM?'low':'ok';if(k!==F.mgn)return 0}
+ return fxR(+s.cost||0,fxNum(F,'cmin'),fxNum(F,'cmax'))}
+function fxSkuSort(f){const k=FX.sku.sort;if(!k)return f;const mgv=s=>s.cost>0?wm(s):1e9,stv=s=>s.track?(+s.stock||0):1e12,
+ c={name:(a,b)=>String(a.name).localeCompare(String(b.name)),'cost-':(a,b)=>(b.cost||0)-(a.cost||0),'cost+':(a,b)=>(a.cost||0)-(b.cost||0),'stock+':(a,b)=>stv(a)-stv(b),'mg+':(a,b)=>mgv(a)-mgv(b)}[k];return c?f.sort(c):f}
+function fxSales(v){const F=FX.sales;
+ if(!fxD(F,v.date))return 0;if(F.client&&v.client!==F.client)return 0;if(F.sku&&!v.L.some(x=>x.skuCode===F.sku))return 0;
+ return fxR(v.np,fxNum(F,'mmin'),fxNum(F,'mmax'))}
+function fxSalesCmp(){const k=FX.sales.sort,d=(a,b)=>b.date.localeCompare(a.date)||b.inv.localeCompare(a.inv);
+ return k==='old'?(a,b)=>-d(a,b):k==='sales'?(a,b)=>b.ts-a.ts||d(a,b):k==='profit'?(a,b)=>b.n-a.n||d(a,b):k==='mg'?(a,b)=>a.np-b.np||d(a,b):d}
+function fxStocks(m){const F=FX.stocks;
+ if(!fxD(F,m.date))return 0;if(F.code&&m.code!==F.code)return 0;if(F.by&&(m.by||'')!==F.by)return 0;
+ if(F.dir){const q=+m.qty||0;if(F.dir==='+'?q<=0:q>=0)return 0}return 1}
+function fxCrm(c){const F=FX.crm;
+ if(!fxQ(F,[c.client,c.contact,c.phone,c.notes,c.skuCode]))return 0;if(!fxD(F,c.nextDate))return 0;
+ if(F.sku&&c.skuCode!==F.sku&&!(c.lines||[]).some(l=>l.code===F.sku))return 0;
+ return fxR(+c.estValue||0,fxNum(F,'vmin'),fxNum(F,'vmax'))}
+function fxTodo(x){const F=FX.todo;
+ if(!fxQ(F,[x.title,x.note]))return 0;if(!fxD(F,x.date))return 0;if(F.pr&&x.pr!==F.pr)return 0;
+ return!(F.src&&(F.src==='crm')!==(x.src==='crm'))}
+function fxSv(x){const F=FX.service;if(F.pricing&&!(+x[F.pricing]>0||(F.pricing==='exp'&&+x.expPct>0)||(F.pricing==='tr'&&+x.trPct>0)))return 0;return fxR(+x.reg||0,fxNum(F,'rmin'),fxNum(F,'rmax'))}
+function fxSvSort(f){const k=FX.service.sort,c={name:(a,b)=>String(a.name).localeCompare(String(b.name)),group:(a,b)=>String(a.group).localeCompare(String(b.group))||String(a.name).localeCompare(String(b.name)),'reg-':(a,b)=>(b.reg||0)-(a.reg||0),'reg+':(a,b)=>(a.reg||0)-(b.reg||0)}[k];return c?f.sort(c):f}
+function fxStocksSort(rows){const k=FX.stocks.sort;if(!k)return;if(k==='old'){rows.reverse();rows.sort((a,b)=>String(a.m.date).localeCompare(String(b.m.date)))}else if(k==='qty')rows.sort((a,b)=>Math.abs(+b.m.qty||0)-Math.abs(+a.m.qty||0));else if(k==='item')rows.sort((a,b)=>String(a.k.name).localeCompare(String(b.k.name)))}
+function fxCrmCmp(a,b){const k=FX.crm.sort;return k==='val'?(+b.estValue||0)-(+a.estValue||0):k==='client'?String(a.client).localeCompare(String(b.client)):k==='late'?String(b.nextDate||'').localeCompare(String(a.nextDate||'')):0}
+function fxTodoCmp(a,b){const k=FX.todo.sort;return k==='pr'?PRK[a.pr]-PRK[b.pr]:k==='title'?String(a.title).localeCompare(String(b.title)):0}
+function fxClean(){Object.keys(FX).forEach(v=>FXD[v]().forEach(([k,,t,o])=>{if(t==='s'&&FX[v][k]&&!o.some(x=>String(x[0])===String(FX[v][k])))FX[v][k]=''}))}
+const FXR={service:()=>serviceR(),sku:()=>skuR(),sales:()=>salesR(),stocks:()=>window.stocksR(),crm:()=>crmR(),todo:()=>todoR(1)};
+const FXIC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>';
+function fxHead(v){const n=fxN(v),el=$('fxh-'+v);if(!el)return;
+ el.innerHTML=`<button type="button" class="btn sm fxbtn ${FXOPEN[v]||n?'on':''}" data-act="fxT" data-id="${v}" aria-expanded="${!!FXOPEN[v]}">${FXIC}Filters${n?`<b class="fxb">${n}</b>`:''}</button>${n?`<button type="button" class="btn sm" data-act="fxC" data-id="${v}">Clear filters</button>`:''}`}
+function fxPanel(v){const F=FX[v],el=$('fxp-'+v);if(!el)return;
+ const pre=FXP[v]?`<div class="pills fxpre">${FXP[v].map(p=>`<button type="button" data-act="fxP" data-id="${v}:${p[1]}">${p[0]}</button>`).join('')}</div>`:'';
+ el.innerHTML=pre+FXD[v]().map(([k,l,t,o])=>{const val=F[k]==null?'':F[k];
+  const inp=t==='s'?`<select data-fx="${v}:${k}">${o.map(x=>`<option value="${esc(x[0])}" ${String(x[0])===String(val)?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`
+   :`<input data-fx="${v}:${k}" type="${t==='d'?'date':t==='n'?'number':'text'}" ${t==='n'?'step="any" inputmode="decimal"':''} ${t==='t'?'placeholder="Type to filter\u2026" autocomplete="off"':''} value="${esc(val)}">`;
+  return`<label>${l}${inp}</label>`}).join('')}
 function crmR(){pills('cf',[['ALL','All'],['OVERDUE','Overdue'],['Lead','Lead'],['Quotation Sent','Quotation'],['Sample Delivered','Sample'],['Negotiation','Negotiation'],['Won','Won'],['Cancelled','Cancelled']],cf,'cf');
 const od=S.crm.filter(crmOd).length;$('od').style.display=od?'':'none';$('od').textContent=od+' overdue';
-let f=S.crm.filter(c=>cf==='ALL'||(cf==='OVERDUE'?crmOd(c):c.stage===cf)).sort((a,b)=>(crmOpen(a)?0:1)-(crmOpen(b)?0:1)||String(a.nextDate||'9999').localeCompare(String(b.nextDate||'9999')));
+let f=S.crm.filter(c=>(cf==='ALL'||(cf==='OVERDUE'?crmOd(c):c.stage===cf))&&fxCrm(c)).sort((a,b)=>fxCrmCmp(a,b)||(crmOpen(a)?0:1)-(crmOpen(b)?0:1)||String(a.nextDate||'9999').localeCompare(String(b.nextDate||'9999')));
 $('crm').innerHTML=f.length?(cf==='Cancelled'?`<div style="grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span class="mu" style="font-size:12px">${f.length} cancelled</span><button class="btn sm" data-act="crmClear" style="color:var(--bad)">Delete all cancelled</button></div>`:'')+f.map(c=>{const o=crmOd(c),t=crmTd(c),k=sku(c.skuCode);
 return`<div class="cc ${o?'od':t?'td':''}" ${c.stage==='Cancelled'?'style="opacity:.55"':''}><div class="tools">${o?spark('bad','OVERDUE · '+esc(c.stage)):t?spark('gd','TODAY · '+esc(c.stage)):c.stage==='Won'?spark('ok','WON'+(c.orderId?' · IN SALES':'')):c.stage==='Cancelled'?spark('bad','CANCELLED'):spark('bl',esc(c.stage))}<b class="mono">${fm(c.estValue)}</b></div><div><b>${esc(c.client)}</b>${[c.contact,c.phone].filter(Boolean).length?`<p>${esc([c.contact,c.phone].filter(Boolean).join(' · '))}</p>`:''}</div>${c.skuCode&&k.name!=='Custom Item'?`<p><span class="gd mono">${esc(c.skuCode)}</span> ${esc(k.name)} (${esc(k.variant)})</p>`:''}${c.notes?`<p class="nt">${esc(c.notes)}</p>`:''}<div class="tools"><span class="mono ${o?'bad':t?'gd':'mu'}" style="font-size:12px">${c.nextDate?esc(c.nextDate):'No date'}</span><span style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="crm" data-id="${esc(c.id)}">Edit</button>${c.stage==='Cancelled'?`<button class="btn sm" data-act="crmReopen" data-id="${esc(c.id)}">Reopen</button><button class="btn sm" data-act="crmDel" data-id="${esc(c.id)}" style="color:var(--bad)">Delete</button>`:`${c.orderId?'':`<button class="btn sm" data-act="win" data-id="${esc(c.id)}" style="color:var(--gd)">→ Sale</button>`}<button class="btn sm" data-act="crmCancel" data-id="${esc(c.id)}" style="color:var(--bad)">✕ Cancel</button>`}</span></div></div>`}).join(''):'<div class="mu">No records.</div>'}
 function skuR(){const pt=PT();pills('sf',[['ALL','All'],...cats().map(c=>[c,c]),['LOW','Low stock'],['LOSS','Loss alert']],sf,'sf',1);
 $('sh').innerHTML=`<th>Item</th><th class="r">Cost</th>${pt.map(t=>`<th class="r">${esc(t)}</th>`).join('')}<th class="r">Stock</th><th>Status</th><th></th>`;
-const q=$('sq').value.trim().toLowerCase();const f=S.skus.filter(s=>(sf==='ALL'||(sf==='LOSS'?minP(s)<s.cost:sf==='LOW'?stState(s)>0:s.category===sf))&&(!q||[s.code,s.name,s.spec,s.variant,s.size,s.category].join(' ').toLowerCase().includes(q)));
+const q=$('sq').value.trim().toLowerCase();const f=S.skus.filter(s=>(sf==='ALL'||(sf==='LOSS'?minP(s)<s.cost:sf==='LOW'?stState(s)>0:s.category===sf))&&(!q||[s.code,s.name,s.spec,s.variant,s.size,s.category].join(' ').toLowerCase().includes(q))&&fxSku(s));fxSkuSort(f);
 $('sc').textContent=f.length+' SKUs';
 const tr=S.skus.filter(s=>s.track),val=tr.reduce((a,s)=>a+Math.max(0,s.stock||0)*(s.cost||0),0),lw=S.skus.filter(s=>stState(s)===1).length,ou=S.skus.filter(s=>stState(s)===2).length;
 $('iv').innerHTML=[['Tracked SKUs',tr.length,''],['Stock value (at cost)',fm(val),'gd'],['Low stock',lw,lw?'gd':'ok'],['Out of stock',ou,ou?'bad':'ok']].map(a=>`<div><small>${a[0]}</small><b class="${a[2]}">${a[1]}</b></div>`).join('');
 $('sb').innerHTML=f.map(s=>{const nc=!(s.cost>0),l=minP(s)<s.cost,m=wm(s),st=stState(s),v=s.variant&&s.variant!=='-'?s.variant:(s.size&&s.size!=='-'?s.size:''),sub=[s.code,v].filter(Boolean).map(esc).join(' \u00b7 '),stat=nc?spark('bl','NO COST'):l?spark('bad','LOSS'):m<LOWM?spark('gd','LOW MARGIN'):'<span class="okdot" title="Healthy margin"></span>';
-return`<tr class="${l?'ls':''}"><td class="itm"><b>${esc(s.name)}</b><div class="mu" title="${esc(s.spec)}">${sub}</div></td><td class="r mono">${nc?'<span class="mu">TBA</span>':fm(s.cost)+dl(s.code)}</td>${pt.map(t=>{const p=ppOf(s,t);if(!(p>0))return'<td class="r mono mu">\u2013</td>';const pr=p-s.cost;return`<td class="r mono"><b>${fm(p)}</b>${nc?'':`<div class="mg ${pr<0?'bad':'ok'}" title="${pr>=0?'+':''}${fm(pr)} per unit">${pc(mg(s.cost,p))}</div>`}</td>`}).join('')}<td class="r mono">${s.track?`<b class="${st===2?'bad':st===1?'gd':''}">${s.stock||0}</b>${st===2?' '+spark('bad','OUT'):st===1?' '+spark('gd','LOW'):''}`:'<span class="mu">\u2013</span>'}</td><td>${stat}</td><td class="act"><button class="btn sm" data-act="sku" data-id="${esc(s.code)}">Edit</button><button class="btn sm ic" data-act="skMore" data-id="${esc(s.code)}" title="More" aria-label="More">\u22ef</button></td></tr>`}).join('')||'<tr><td colspan="12" class="mu empty">No SKUs yet \u2014 tap + Add SKU to start.</td></tr>';
+return`<tr class="${l?'ls':''}"><td class="itm"><b>${esc(s.name)}</b><div class="mu" title="${esc(s.spec)}">${sub}</div></td><td class="r mono">${nc?'<span class="mu">TBA</span>':fm(s.cost)+dl(s.code)}</td>${pt.map(t=>{const p=ppOf(s,t);if(!(p>0))return'<td class="r mono mu">\u2013</td>';const pr=p-s.cost;return`<td class="r mono"><b>${fm(p)}</b>${nc?'':`<div class="mg ${pr<0?'bad':'ok'}" title="${pr>=0?'+':''}${fm(pr)} per unit">${pc(mg(s.cost,p))}</div>`}</td>`}).join('')}<td class="r mono">${s.track?`<b class="${st===2?'bad':st===1?'gd':''}">${s.stock||0}</b>${st===2?' '+spark('bad','OUT'):st===1?' '+spark('gd','LOW'):''}`:'<span class="mu">\u2013</span>'}</td><td>${stat}</td><td class="act"><button class="btn sm" data-act="sku" data-id="${esc(s.code)}">Edit</button><button class="btn sm ic" data-act="skMore" data-id="${esc(s.code)}" title="More" aria-label="More">\u22ef</button></td></tr>`}).join('')||'<tr><td colspan="12" class="mu empty">'+(S.skus.length?'No SKUs match these filters.':'No SKUs yet \u2014 tap + Add SKU to start.')+'</td></tr>';
 $('hb').innerHTML=[...S.history].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,12).map(h=>{const m=mg(h.cost,h.price);return`<tr class="${m<0?'ls':''}"><td class="mono mu">${h.date}</td><td class="mono gd">${esc(h.skuCode)}</td><td class="r mono">${fm(h.cost)}</td><td class="r mono">${fm(h.price)}</td><td class="r mono ${m<0?'bad':'ok'}">${pc(m)}</td><td>${esc(h.remark)}</td></tr>`}).join('')||'<tr><td colspan="6" class="mu">No price history yet.</td></tr>';costCheck();sim()}
 function sim(){const c=+$('s1').value||0,p=+$('s2').value||0,d=+$('s3').value||0,e=p*(1-d/100),pr=e-c,m=mg(c,e);$('so1').textContent=`${fm(e)} (${pr>=0?'+':''}${fm(pr)})`;$('so1').className='mono '+(pr<0?'bad':'ok');$('so2').textContent=pc(m)+(pr<0?' LOSS':'');$('so2').className='mono '+(pr<0?'bad':'gd')}
 function costCheck(){const it=[],day=864e5;
@@ -323,12 +384,12 @@ function ensureInv(){let ch=0;const seen={};S.sales.forEach(s=>{if(s.inv)seen[in
 function invGroups(){ensureInv();const g={};S.sales.forEach(s=>(g[invKey(s)]=g[invKey(s)]||[]).push(s));return Object.entries(g).map(([key,L])=>{const t={ts:0,tc:0,ex:0,g:0,n:0};L.forEach(s=>{const m=met(s);for(const f in t)t[f]+=m[f]});return{key,L,inv:L[0].inv,date:L[0].date,client:L[0].client,...t,np:t.ts?t.n/t.ts*100:0}})}
 const lineName=s=>{const k=sku(s.skuCode),n=k.name==='Custom Item'&&s.item?s.item:k.name,v=k.variant&&k.variant!=='-'&&k.variant!=='Service'?' \u00b7 '+k.variant:'';return n+v+(s.tier?' \u00b7 '+s.tier:'')};
 function salesR(){pills('lf',[['ALL','All'],['PROFIT','Profitable'],['LOSS','Loss-making']],lf,'lf',1);
-const q=$('lq').value.trim().toLowerCase(),f=invGroups().filter(v=>{if(lf==='PROFIT'&&v.n<0)return 0;if(lf==='LOSS'&&v.n>=0)return 0;return!q||v.L.some(s=>[s.inv,s.client,s.skuCode,sku(s.skuCode).name,s.item,s.remark1,s.remark2].join(' ').toLowerCase().includes(q))}).sort((a,b)=>b.date.localeCompare(a.date)||b.inv.localeCompare(a.inv));
+const q=$('lq').value.trim().toLowerCase(),f=invGroups().filter(v=>{if(lf==='PROFIT'&&v.n<0)return 0;if(lf==='LOSS'&&v.n>=0)return 0;if(!fxSales(v))return 0;return!q||v.L.some(s=>[s.inv,s.client,s.skuCode,sku(s.skuCode).name,s.item,s.remark1,s.remark2].join(' ').toLowerCase().includes(q))}).sort(fxSalesCmp());
 const T={ts:0,tc:0,ex:0,g:0,n:0};f.forEach(v=>{for(const k in T)T[k]+=v[k]});
 const st=(l,v,c)=>`<div><small>${l}</small><b class="${c||''}">${v}</b></div>`;
 $('ss').innerHTML=st('Sales',fm(T.ts))+st('Product Cost',fm(T.tc))+st('Extra Costing',fm(T.ex),'')+st('Gross Profit',fm(T.g),T.g<0?'bad':'ok')+st('Nett Profit',fm(T.n),T.n<0?'bad':'gd')+st('Nett Margin',pc(T.ts?T.n/T.ts*100:0),T.n<0?'bad':'ok');
 $('lc').textContent=f.length+(f.length===1?' invoice':' invoices');
-$('lb').innerHTML=f.map(v=>{const l=v.n<0;return`<tr class="${l?'ls':''}"><td class="mono mu">${v.date}</td><td class="itm sli"><div class="slh"><button type="button" class="ichip" data-act="inv" data-id="${esc(v.key)}" title="View invoice">${esc(v.inv)}</button><b>${esc(v.client)}</b></div><div class="sll">${v.L.map(s=>`<div><span>${esc(lineName(s))}</span><em>${s.qty} \u00d7 ${fm(s.finalPrice)}</em></div>`).join('')}</div></td><td class="r mono"><b>${fm(v.ts)}</b></td><td class="r mono ${l?'bad':'gd'}"><b>${fm(v.n)}</b>${v.ex?`<div class="mg mu">after ${fm(v.ex)} extra</div>`:''}</td><td class="r">${spark(l?'bad':'ok',pc(v.np))}</td><td class="act"><button class="btn sm ic" data-act="del" data-id="${esc(v.key)}" title="Delete invoice" aria-label="Delete invoice">\u2715</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mu empty">No sales yet \u2014 tap + Log to record one.</td></tr>'}
+$('lb').innerHTML=f.map(v=>{const l=v.n<0;return`<tr class="${l?'ls':''}"><td class="mono mu">${v.date}</td><td class="itm sli"><div class="slh"><button type="button" class="ichip" data-act="inv" data-id="${esc(v.key)}" title="View invoice">${esc(v.inv)}</button><b>${esc(v.client)}</b></div><div class="sll">${v.L.map(s=>`<div><span>${esc(lineName(s))}</span><em>${s.qty} \u00d7 ${fm(s.finalPrice)}</em></div>`).join('')}</div></td><td class="r mono"><b>${fm(v.ts)}</b></td><td class="r mono ${l?'bad':'gd'}"><b>${fm(v.n)}</b>${v.ex?`<div class="mg mu">after ${fm(v.ex)} extra</div>`:''}</td><td class="r">${spark(l?'bad':'ok',pc(v.np))}</td><td class="act"><button class="btn sm ic" data-act="del" data-id="${esc(v.key)}" title="Delete invoice" aria-label="Delete invoice">\u2715</button></td></tr>`}).join('')||'<tr><td colspan="7" class="mu empty">'+(S.sales.length?'No sales match these filters.':'No sales yet \u2014 tap + Log to record one.')+'</td></tr>'}
 function risk(){const a=S.skus.filter(s=>minP(s)<s.cost).length,b=S.sales.filter(s=>met(s).n<0).length,c=S.crm.filter(crmOd).length,r=(l,n)=>n?`<div><span class="mu">${l}</span>${spark('bad',n)}</div>`:'';const rows=r('Loss-margin SKUs',a)+r('Loss-making sales',b)+r('Overdue follow-ups',c)+r('Low / out of stock',S.skus.filter(s=>stState(s)>0).length);$('risk').innerHTML=rows?'<b style="font-size:12px" class="mu">Needs attention</b>'+rows:'<div class="allok"><span class="okdot"></span><span class="mu">All clear</span></div>'}
 function render(){risk();if(tab==='overview')overview();if(tab==='sku')skuR();if(tab==='sales')salesR();if(tab==='forecast')forecastR();if(tab==='service')serviceR();if(tab==='todo')todoR();if(tab==='stocks')stocksR()}
 /* modal */
@@ -391,7 +452,7 @@ const cm=TODAY.slice(0,7);$('ft').innerHTML=[...f.act.slice(-3).map(m=>({...m,t:
 /* services */
 let vf='ALL';const SG=[],sgs=()=>[...new Set([...SG,...(S.services||[]).map(x=>x.group)])];
 function serviceR(){S.services=S.services||[];pills('vf',[['ALL','All'],...sgs().map(g=>[g,g])],vf,'vf');
-const q=$('vq').value.trim().toLowerCase(),f=S.services.filter(x=>(vf==='ALL'||x.group===vf)&&(!q||(x.code+' '+x.name+' '+x.group).toLowerCase().includes(q)));$('vc').textContent=f.length+' items';
+const q=$('vq').value.trim().toLowerCase(),f=S.services.filter(x=>(vf==='ALL'||x.group===vf)&&(!q||(x.code+' '+x.name+' '+x.group).toLowerCase().includes(q))&&fxSv(x));fxSvSort(f);$('vc').textContent=f.length+' items';
 const c=v=>v>0?fm(v):'<span class="mu">-</span>',sc=(p,r)=>`<b class="gd">+${p}%</b><div class="mu" style="font-size:10px">${fm(r*(1+p/100))}</div>`;
 $('vb').innerHTML=f.map(x=>`<tr><td class="itm"><b>${esc(x.name)}</b><div class="mu" title="${esc(x.note||'')}">${esc(x.code)} \u00b7 ${esc(x.group)}${x.note?' \u00b7 '+esc(x.note):''}</div></td><td class="r mono">${c(x.ex)}</td><td class="r mono"><b>${c(x.reg)}</b></td><td class="r mono">${x.expPct>0?sc(x.expPct,x.reg):c(x.exp)}</td><td class="r mono">${x.trPct>0?sc(x.trPct,x.reg):c(x.tr)}</td><td class="r mono">${c(x.dry)}</td><td class="r mono">${c(x.dryExp)}</td><td class="act"><button class="btn sm gh" data-act="svSale" data-id="${esc(x.code)}">\u2192 Ledger</button><button class="btn sm" data-act="svEdit" data-id="${esc(x.code)}">Edit</button><button class="btn sm ic" data-act="svMore" data-id="${esc(x.code)}" title="More" aria-label="More">\u22ef</button></td></tr>`).join('')||'<tr><td colspan="8" class="mu empty">No service items.</td></tr>'}
 const deb=(f,t=120)=>{let h;return()=>{clearTimeout(h);h=setTimeout(f,t)}};
@@ -431,10 +492,10 @@ tile=(id,top,mid,its,today)=>`<button type="button" class="dc ${id===td?'on':''}
 let ds=tile('none','None','\u221e',nd,0);
 for(let i=0;i<14;i++){const d=dt(i),its=open.filter(x=>x.date===d||(i===0&&x.date&&x.date<TODAY));ds+=tile(d,new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short'}),+d.slice(8),its,i===0)}
 $('ds').innerHTML=ds}
-let f=all.filter(x=>tf==='ALL'||(tf==='OPEN'&&!x.done)||(tf==='DONE'&&x.done)||(tf==='HIGH'&&!x.done&&x.pr==='High'));
+let f=all.filter(x=>(tf==='ALL'||(tf==='OPEN'&&!x.done)||(tf==='DONE'&&x.done)||(tf==='HIGH'&&!x.done&&x.pr==='High'))&&fxTodo(x));
 if(td==='none')f=f.filter(x=>!x.date);else if(td)f=f.filter(x=>x.date===td);
 const key=x=>!x.date?'9999-open':!x.done&&x.date<TODAY?'0000-overdue':x.date;
-f.sort((a,b)=>key(a).localeCompare(key(b))||(a.date||'').localeCompare(b.date||'')||(a.time||'99').localeCompare(b.time||'99')||PRK[a.pr]-PRK[b.pr]);
+f.sort((a,b)=>key(a).localeCompare(key(b))||fxTodoCmp(a,b)||(a.date||'').localeCompare(b.date||'')||(a.time||'99').localeCompare(b.time||'99')||PRK[a.pr]-PRK[b.pr]);
 const G={};f.forEach(x=>(G[key(x)]=G[key(x)]||[]).push(x));
 const head=k=>k==='0000-overdue'?'Overdue':k==='9999-open'?'No date':k===TODAY?'Today \u00b7 '+dn(k):k===dt(1)?'Tomorrow \u00b7 '+dn(k):dn(k);
 $('tl').innerHTML=f.length?Object.entries(G).map(([k,a])=>`<div class="gh ${k==='0000-overdue'?'od':''}"><b>${head(k)}</b><span>${a.length}</span></div>`+a.map(x=>{const ov=!x.done&&x.date&&x.date<TODAY,meta=[x.time?`<span class="mono">${x.time}</span>`:'',x.note?`<span>${esc(x.note)}</span>`:'',ov?`<span class="bad">Due ${dn(x.date)}</span>`:''].filter(Boolean).join('');
@@ -479,6 +540,21 @@ document.addEventListener('gesturestart',e=>e.preventDefault());
 try{if(localStorage.getItem('opsdesk_col')==='1')$('app').classList.add('col')}catch(e){}
 /* mobile nav: auto-minimise after 1s on a screen; tap the pill to expand again */
 let dkT=0;const dkArm=(ms=1000)=>{clearTimeout(dkT);if(!matchMedia('(max-width:860px)').matches)return;dkT=setTimeout(()=>{if($('mo').classList.contains('on'))return dkArm(1000);$('tabs').classList.add('min');ind3()},ms)};
+/* advanced filters: mount + events */
+(()=>{const mk=v=>`<div class="fx" id="fx-${v}"><div class="fxh" id="fxh-${v}"></div><div class="sim fxp" id="fxp-${v}" style="display:none"></div></div>`;
+$('sf').insertAdjacentHTML('afterend',mk('sku'));
+$('vf').insertAdjacentHTML('afterend',mk('service'));
+$('lq').closest('.card').insertAdjacentHTML('beforeend',mk('sales'));
+$('mq').closest('.card').insertAdjacentHTML('beforeend',mk('stocks'));
+$('crm').insertAdjacentHTML('beforebegin',mk('crm'));
+$('tl').insertAdjacentHTML('beforebegin',mk('todo'));
+A.fxT=v=>{FXOPEN[v]=!FXOPEN[v];if(FXOPEN[v])fxPanel(v);$('fxp-'+v).style.display=FXOPEN[v]?'':'none';fxHead(v)};
+A.fxC=v=>{FX[v]={};if(FXOPEN[v])fxPanel(v);fxHead(v);FXR[v]()};
+A.fxP=id=>{const[v,c]=id.split(':'),r=fxRange(c);FX[v].from=r[0];FX[v].to=r[1];fxPanel(v);fxHead(v);FXR[v]()};
+const on=e=>{const el=e.target.closest&&e.target.closest('[data-fx]');if(!el)return;const[v,k]=el.dataset.fx.split(':');FX[v][k]=el.value;fxHead(v);clearTimeout(FXTM[v]);FXTM[v]=setTimeout(FXR[v],el.tagName==='SELECT'?0:140)};
+document.addEventListener('input',on);document.addEventListener('change',on);
+Object.keys(FX).forEach(fxHead);
+const _render=render;render=function(){fxClean();_render();Object.keys(FX).forEach(v=>{fxHead(v);if(FXOPEN[v]&&!$('fxp-'+v).contains(document.activeElement))fxPanel(v)})}})();
 migratePT();show('overview');
 (()=>{const chk=()=>{const n=dt(0);if(n!==TODAY){TODAY=n;try{render()}catch(e){}}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});window.addEventListener('focus',chk);window.addEventListener('pageshow',chk);setInterval(chk,60000)})();
 </script>
@@ -1333,14 +1409,14 @@ window.stocksR=function(){
  var lab=function(t,k){return t+' <small class="mu">'+cnt[k]+'</small>'};
  pills('mf',[['ALL',lab('All','ALL')],['sale',lab('Sale','sale')],['sample',lab('Internal use','sample')],['in',lab('Stock in','in')],['adj',lab('Adjust','adj')]],mf,'mf');
  var q=($('mq').value||'').trim().toLowerCase(),rows=[];
- for(var i=log.length-1;i>=0;i--){var m=log[i],g=grp(m.type);if(mf!=='ALL'&&g!==mf)continue;
+ for(var i=log.length-1;i>=0;i--){var m=log[i],g=grp(m.type);if(mf!=='ALL'&&g!==mf)continue;if(!fxStocks(m))continue;
   var sl=byId[m.ref],k=sku(m.code),who='',ref='',by=m.type==='sample'?(m.by||''):'';
   if(m.type==='sale'&&sl){who=sl.client||'';ref=sl.inv||''}
   else if(m.type==='sample'){who=String(m.note||'').replace(/^Internal Use\s*\u00b7\s*/i,'');if(/^no note$/i.test(who))who='';ref=m.ref||''}
   else who=m.note||'';
   if(q&&[m.code,k.name,k.variant,who,by,ref,m.note].join(' ').toLowerCase().indexOf(q)<0)continue;
   rows.push({m:m,k:k,who:who,ref:ref,by:by})}
- var ents=[],gi={};
+ fxStocksSort(rows);var ents=[],gi={};
  rows.forEach(function(r){var k=gkey(r.m);if(k&&gi[k]!==undefined)ents[gi[k]].rows.push(r);else{if(k)gi[k]=ents.length;ents.push({k:k,rows:[r]})}});
  var shown=ents.slice(0,CAP);
  function rowH(r,ch){var m=r.m,n=+m.qty||0;
@@ -1387,6 +1463,17 @@ $('mq').addEventListener('input',deb(stocksR));
 /* light theme: no text glow, softer edges */
 @media(prefers-color-scheme:light){:root:not([data-theme=dark]) .kpi .v,:root:not([data-theme=dark]) header h1,:root:not([data-theme=dark]) .nav button.on,:root:not([data-theme=dark]) .tabs button.on{text-shadow:none}}
 :root[data-theme=light] .kpi .v,:root[data-theme=light] header h1,:root[data-theme=light] .nav button.on,:root[data-theme=light] .tabs button.on{text-shadow:none}
+</style>
+<style id="fxcss">
+.fx{margin-top:12px}
+.fxh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fxbtn svg{width:15px;height:15px;flex:none}
+.fxbtn.on{color:var(--gd);border-color:var(--gd);background:color-mix(in srgb,var(--gd) 10%,transparent)}
+.fxb{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--gd);color:#04141a;font-size:11px;display:inline-grid;place-items:center}
+.fxp{border-style:solid;border-color:var(--ln)}
+.fxp .fxpre{grid-column:1/-1}
+.fxp input,.fxp select{min-height:40px}
+.fxp select{-webkit-appearance:none;appearance:none;padding-right:38px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%238A99B5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-repeat:no-repeat;background-position:right 14px center;background-size:12px}
 </style>
 </body>
 </html>
